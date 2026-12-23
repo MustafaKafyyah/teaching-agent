@@ -6,14 +6,26 @@ A learning website that runs on your computer. Pick a [roadmap.sh](https://roadm
 
 You need [Node](https://nodejs.org) 22.13 or newer and your own Claude account or API key. **[AI_SETUP.md](AI_SETUP.md) shows how to connect it.** Nobody else's account is included.
 
+1. On the GitHub page choose **Code**, then **Download ZIP**, and unzip it.
+2. Open the folder and double-click the file for your computer:
+   - **Mac**: `Start-Mac.command`
+   - **Windows**: `Start-Windows.bat`
+
+It installs what it needs the first time, starts Roadie, and opens it in your browser. Keep the window open while you learn; close it to stop.
+
+**If your computer blocks the file**, that's its normal warning for downloaded scripts. Both are short text files you can read first.
+
+- **Mac**: try to open it once, then go to System Settings > Privacy & Security, scroll down and choose **Open Anyway**.
+- **Windows**: choose **More info**, then **Run anyway**.
+
+### Or use a terminal
+
 ```sh
 git clone https://github.com/MustafaKafyyah/teaching-agent.git
 cd teaching-agent
 npm install
 npm run dev
 ```
-
-No git? On the GitHub page choose **Code**, then **Download ZIP**, unzip it, and run the last two commands in that folder.
 
 Open http://localhost:5173. For the faster built version: `npm run build`, then `npm start`, and open http://localhost:8787.
 

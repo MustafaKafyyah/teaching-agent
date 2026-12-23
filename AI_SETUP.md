@@ -35,7 +35,7 @@ Pick one:
    ANTHROPIC_API_KEY=your-key-here
    ```
 
-6. Start Roadie with `npm run dev`. If it was already running, stop it with Ctrl+C and start it again.
+6. Start Roadie: double-click `Start-Mac.command` or `Start-Windows.bat`, or run `npm run dev`. If it was already running, close its window first.
 
 ## Option B: Claude subscription
 
@@ -54,7 +54,7 @@ Pick one:
 2. Open a new terminal, run `claude`, and sign in with your Claude account in the browser window that opens.
 3. Check that it worked with `claude auth status`.
 4. Don't create a `.env` file, or leave the key in it empty. If a key is set, Roadie uses the key instead of your subscription.
-5. Start Roadie with `npm run dev`.
+5. Start Roadie: double-click `Start-Mac.command` or `Start-Windows.bat`, or run `npm run dev`.
 
 ## Check that it works
 
