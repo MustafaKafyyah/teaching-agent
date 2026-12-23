@@ -21,7 +21,7 @@ It installs what it needs the first time, starts Roadie, and opens it in your br
 ### Or use a terminal
 
 ```sh
-git clone https://github.com/MustafaKafyyah/teaching-agent.git
+git clone "<repository-url>" teaching-agent
 cd teaching-agent
 npm install
 npm run dev

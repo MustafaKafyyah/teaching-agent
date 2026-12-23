@@ -49,7 +49,13 @@ export const app = new Hono()
 app.use('/api/*', async (c, next) => {
   const host = (c.req.header('host') ?? '').replace(/:\d+$/, '')
   if (!['localhost', '127.0.0.1'].includes(host)) throw new HttpError(403, 'This app only answers on localhost.')
-  if (c.req.method !== 'GET' && !c.req.header('content-type')?.startsWith('application/json')) throw new HttpError(403, 'JSON requests only.')
+  const origin = c.req.header('origin')
+  if (origin !== undefined && origin !== `http://${c.req.header('host')}`) {
+    throw new HttpError(403, 'Use the local app to make this request.')
+  }
+  c.header('Cache-Control', 'no-store')
+  const mediaType = c.req.header('content-type')?.split(';')[0].trim().toLowerCase()
+  if (c.req.method !== 'GET' && mediaType !== 'application/json') throw new HttpError(403, 'JSON requests only.')
   await next()
 })
 

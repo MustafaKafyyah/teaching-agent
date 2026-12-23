@@ -195,6 +195,22 @@ describe('projects and chat', () => {
 })
 
 describe('protection from other websites', () => {
+  it.each(['null', 'https://example.org', 'http://localhost:9999'])('rejects unrelated origin %s', async (origin) => {
+    expect((await raw_('/settings', {}, { origin })).status).toBe(403)
+  })
+
+  it('keeps local settings responses out of browser caches', async () => {
+    const res = await raw_('/settings', undefined, { origin: 'http://localhost:8787' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toEqual({ model: expect.any(String), models: expect.any(Array), usesApiKey: false })
+  })
+
+  it('requires the JSON media type and permits charset parameters', async () => {
+    expect((await raw_('/settings', {}, { 'content-type': 'application/jsonp' })).status).toBe(403)
+    expect((await raw_('/settings', {}, { 'content-type': 'application/json; charset=utf-8' })).status).toBe(400)
+  })
+
   it('refuses foreign hosts and non-JSON writes', async () => {
     expect((await raw_('/home', undefined, { host: 'evil.example' })).status).toBe(403)
     expect((await raw_('/spaced', {}, { 'content-type': 'text/plain' })).status).toBe(403)
