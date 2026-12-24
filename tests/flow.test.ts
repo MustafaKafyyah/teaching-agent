@@ -280,6 +280,10 @@ describe('protection from other websites', () => {
     expect((await raw_('/settings', {}, { origin })).status).toBe(403)
   })
 
+  it.each(['localhost:5173', 'localhost:8787', '127.0.0.1:8787'])('accepts its own page at %s', async (host) => {
+    expect((await raw_('/settings', { model: 'claude-sonnet-5-6' }, { host, origin: `http://${host}` })).status).toBe(200)
+  })
+
   it('keeps local settings responses out of browser caches', async () => {
     const res = await raw_('/settings', undefined, { origin: 'http://localhost:8787' })
     expect(res.status).toBe(200)
