@@ -33,11 +33,14 @@ Open http://localhost:5173. For the faster built version: `npm run build`, then 
 
 - **Roadmaps**: AI Engineer, Machine Learning, Backend, AI and Data Scientist, Data Engineer, Full Stack, Forward Deployed Engineer, API Design, AI Agents. Each is downloaded the first time you open it.
 - **Lessons** are written the first time you open a topic, then saved. An idea shared by several roadmaps (JWT, embeddings, Git...) is taught once, and your progress on it counts everywhere. "Go deeper" writes an in-depth version.
+- **Visuals** show ideas in motion: follow an HTTPS request and its handshake message by message, step through an agent's loop, train a tiny model, overload a load balancer. Fifty are hand-made and cost nothing to open; find them in the lessons or under **See how things work**. For any other idea choose **Draw this for me** and the tutor makes one, which is then saved.
 - **Tests** mix nine question types and add questions only where you were shaky. JavaScript and Python answers run in your browser. Results are advice: you can always move on. Press 1 to 4 to answer, Enter to continue.
 - **Reviews** are written from your actual mistakes. Ideas come back 1, 3, 7, 16, 35 and 90 days later while you keep remembering them.
 - **Mini projects** come after every four stops.
 
 Voice answers use your browser's speech recognition (Chrome, Edge, Safari). Chrome sends the audio to Google to transcribe it. You can always type instead.
+
+"Try a real website" in the HTTPS visual sends one ordinary request from your computer to the site you type, and nothing else. It refuses addresses inside your own network.
 
 ## Your data
 
@@ -52,6 +55,7 @@ It uses Claude Sonnet 5.6 at low effort with your own Claude account, so it coun
 ## Before hosting this for other people
 
 - **Claude**: a Claude subscription is for your own use only, so a hosted version needs an API key.
+- **Real website traces**: `POST /api/trace` makes the server contact sites that visitors name. Remove it, or add rate limits, before other people can reach it.
 - **Accounts**: every progress table already has a `user_id`. Return the signed-in user from `userOf` in `server/app.ts`, and replace the localhost-only check there.
 - **roadmap.sh**: its license allows personal use only. Get permission before publishing its content.
 

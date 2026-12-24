@@ -12,7 +12,7 @@ export const LEVELS: Record<Level, string> = {
   experienced: 'an experienced developer who is new to this particular topic: skip fundamentals, be direct, compare with things a working developer already knows',
 }
 
-const VOICE = `Write the way a warm, sharp teacher talks: plain words, short sentences, concrete examples, "you".
+export const VOICE = `Write the way a warm, sharp teacher talks: plain words, short sentences, concrete examples, "you".
 Be accurate. If something is a matter of taste or changes quickly (versions, prices, rankings), say so briefly or leave it out.
 No hype, no filler openings, no "in this lesson", no emoji.`
 
@@ -31,7 +31,7 @@ function tidyCheck(c: z.infer<typeof Check> | null | undefined) {
 
 // Two people (or two tabs) asking for the same material should only pay for it once.
 const writing = new Map<string, Promise<unknown>>()
-function once<T>(id: string, make: () => Promise<T>): Promise<T> {
+export function once<T>(id: string, make: () => Promise<T>): Promise<T> {
   const current = writing.get(id) as Promise<T> | undefined
   if (current) return current
   const p = make().finally(() => writing.delete(id))

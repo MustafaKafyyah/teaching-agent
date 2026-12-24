@@ -1,6 +1,7 @@
 /** The whole learning loop through the real API, with Claude and roadmap.sh replaced. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Answer, Assessment, Question, RoadmapView } from '../shared/types.ts'
+import type { Answer, Assessment, Lesson, Question, RoadmapView } from '../shared/types.ts'
+import type { LessonVisual } from '../shared/visual.ts'
 
 const asked: string[] = []
 let failNext: Error | null = null
@@ -22,6 +23,7 @@ vi.mock('../server/ai.ts', async () => {
         return { intro: 'I', items: [{ key, missed: 'M', cards: [{ heading: 'H', body: 'B' }], check: { question: 'q', options: ['a', 'b'], answer: 1, why: 'w' } }] }
       }
       if (prompt.startsWith('Teach')) return { gist: 'G', cards: [{ heading: 'H', body: 'B' }], check: { question: 'q', options: ['a', 'b', 'c'], answer: 2, why: 'w' } }
+      if (prompt.startsWith('Design an animation')) return { kind: 'graph', title: `Drawing ${asked.length}`, parts: [{ id: 'a', label: 'A', icon: 'box' }, { id: 'b', label: 'B', icon: 'box' }], links: [], steps: [1, 2, 3].map((n) => ({ title: `S${n}`, note: 'N', moves: [{ from: 'a', to: 'b' }] })) }
       if (prompt.startsWith('Design')) return { title: 'P', brief: 'b', steps: ['s'], doneWhen: ['d'], language: 'python', starter: '# TODO' }
       if (prompt.startsWith('Project:')) return { passed: true, summary: 's', strengths: ['x'], improve: [] }
       return { headline: 'H', message: 'M' }
@@ -37,6 +39,7 @@ const raw = (slug: string, labels: string[]) => ({ slug, title: slug, edges: [],
 const drawings: Record<string, unknown> = {
   backend: raw('backend', ['Git', 'Caching', 'Kafka', 'Docker', 'Redis']),
   'full-stack': raw('full-stack', ['HTML', 'Git']),
+  'api-design': raw('api-design', ['CORS', 'House Style']),
 }
 vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(drawings[/([a-z-]+)\.json/.exec(url)![1]])))
 
@@ -256,6 +259,35 @@ describe('starting over', () => {
   it('refuses stops and roadmaps that do not exist', async () => {
     await expect(call('/roadmaps/backend/stops/nope/reset', {})).rejects.toThrow('404')
     await expect(call('/roadmaps/nope/reset', {})).rejects.toThrow('404')
+  })
+})
+
+describe('visuals', () => {
+  const lesson = (stop: string) => call<Lesson>(`/roadmaps/api-design/stops/${stop}`)
+  const draw = (stop: string, key: string, again = false) => call<LessonVisual>(`/roadmaps/api-design/stops/${stop}/visuals/${encodeURIComponent(key)}`, { again })
+  it('shows a hand-made one at once, without asking the tutor', async () => {
+    expect((await lesson('t0')).concepts[0].visual).toMatchObject({ drawn: false, visual: { title: 'What CORS checks' } })
+    expect((await draw('t0', 'cors', true)).drawn).toBe(false)
+    expect(asked).toHaveLength(0)
+  })
+  it('draws one on request, keeps it, and draws another only when asked', async () => {
+    const [idea] = (await lesson('t1')).concepts
+    expect(idea.visual).toBeNull()
+    const one = await draw('t1', idea.key)
+    expect(one).toMatchObject({ drawn: true, visual: { kind: 'graph' } })
+    expect(await draw('t1', idea.key)).toEqual(one)
+    expect((await lesson('t1')).concepts[0].visual).toEqual(one)
+    expect(asked).toHaveLength(1)
+    const two = await draw('t1', idea.key, true)
+    expect(two).not.toEqual(one)
+    failNext = new Error('nope')
+    await expect(draw('t1', idea.key, true)).rejects.toThrow()
+    expect((await lesson('t1')).concepts[0].visual).toEqual(two)
+  })
+  it('refuses ideas from elsewhere and private sites', async () => {
+    await expect(draw('t1', 'cors')).rejects.toThrow('404')
+    await expect(call('/trace', { site: 'localhost' })).rejects.toThrow('400')
+    expect((await raw_('/trace', { site: 'example.com' }, { origin: 'https://evil.example' })).status).toBe(403)
   })
 })
 

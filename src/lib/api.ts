@@ -1,6 +1,7 @@
 import type {
   Answer, Assessment, ChatMessage, ConceptLesson, Grade, Home, Lesson, Level, PlacementResult, Project, ReviewMaterial, RoadmapView, Settings,
 } from '../../shared/types.ts'
+import type { LessonVisual, Trace } from '../../shared/visual.ts'
 
 async function call<T>(path: string, data?: unknown): Promise<T> {
   let res: Response
@@ -29,6 +30,8 @@ export const api = {
   resetStop: (slug: string, id: string) => call<RoadmapView>(`${stop(slug, id)}/reset`, {}),
   lesson: (slug: string, id: string) => call<Lesson>(stop(slug, id)),
   concept: (slug: string, id: string, key: string, deep = false) => call<ConceptLesson>(`${stop(slug, id)}/concepts/${e(key)}`, { deep }),
+  draw: (slug: string, id: string, key: string, again = false) => call<LessonVisual>(`${stop(slug, id)}/visuals/${e(key)}`, { again }),
+  trace: (site: string) => call<Trace>('/trace', { site }),
   test: (slug: string, id: string) => call<Assessment>(`${stop(slug, id)}/test`, {}),
   continueAnyway: (slug: string, id: string) => call<RoadmapView>(`${stop(slug, id)}/continue`, {}),
   chat: (slug: string, id: string) => call<ChatMessage[]>(`${stop(slug, id)}/chat`),

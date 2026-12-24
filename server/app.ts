@@ -10,6 +10,8 @@ import { conceptStates, homeView, levelFor, markStarted, roadmapView, setLevel, 
 import { resetRoadmap, resetStop } from './reset.ts'
 import { findStop, loadCurriculum } from './roadmaps.ts'
 import * as teach from './teach.ts'
+import { trace } from './trace.ts'
+import { drawVisual, savedVisual } from './visuals.ts'
 
 /** One local learner for now. With accounts, read the signed-in user from the request here. */
 const userOf = (_c: Context) => 'local'
@@ -129,6 +131,7 @@ app.get('/api/roadmaps/:slug/stops/:stop', async (c) => {
       title: k.title,
       mastery: states.get(k.key)?.mastery ?? null,
       reused: !!readMaterial('lesson', k.key, level),
+      visual: savedVisual(k.key, level),
     })),
   }
   return c.json(lesson)
@@ -139,6 +142,13 @@ app.post('/api/roadmaps/:slug/stops/:stop/concepts/:key{.+}', async (c) => {
   const concept = stop.concepts.find((k) => k.key === c.req.param('key'))
   if (!concept) throw new HttpError(404, 'That concept is not part of this topic.')
   return c.json(deep ? await teach.deepDive(model, level, concept) : await teach.conceptLesson(model, level, stop, concept, curriculum.title))
+})
+app.post('/api/roadmaps/:slug/stops/:stop/visuals/:key{.+}', async (c) => {
+  const { model, curriculum, level, stop } = await stopAt(c)
+  const { again } = await body(c, z.object({ again: z.boolean() }))
+  const concept = stop.concepts.find((k) => k.key === c.req.param('key'))
+  if (!concept) throw new HttpError(404, 'That concept is not part of this topic.')
+  return c.json(await drawVisual(model, level, concept, curriculum.title, again))
 })
 app.post('/api/roadmaps/:slug/stops/:stop/test', async (c) => {
   const { user, model, curriculum, level, stop } = await stopAt(c)
@@ -187,6 +197,9 @@ app.post('/api/roadmaps/:slug/projects/:slot', async (c) => {
   const { submission, review } = await body(c, z.object({ submission: z.string().max(40_000), review: z.boolean() }))
   return c.json(await teach.submitProject(user, model, level, curriculum, c.req.param('slot'), submission, review))
 })
+
+/** A real HTTPS request to a site the learner names, timed step by step. */
+app.post('/api/trace', async (c) => c.json(await trace((await body(c, z.object({ site: z.string().trim().min(1).max(300) }))).site)))
 
 app.post('/api/spaced', async (c) => c.json(await assess.startSpaced(userOf(c), modelOf(userOf(c)))))
 

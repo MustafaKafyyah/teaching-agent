@@ -250,3 +250,17 @@ textarea::placeholder { color: #587187; } textarea:focus, .blank input:focus { o
   .focus-foot .btn { padding-inline: 14px; white-space: nowrap; } .focus-foot .btn-quiet { padding-inline: 4px; } .focus-foot .btn-quiet svg { display: none; } .match { gap: 10px; } .tile { padding-inline: 11px; font-size: .97rem; } .pair { padding-left: 40px; } .pair-no { left: 8px; } .feedback { flex-direction: column; } .stop-label strong { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- pictures: the pages around them. The pictures themselves are in visuals/visuals.css */
+.see-link { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; margin-left: auto; margin-right: 8px; padding: 0 14px; border-radius: 14px; color: var(--ink); font: 600 1rem var(--display); text-decoration: none; }
+.see-link:hover { background: rgb(20 48 74 / .08); }
+.see { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px; background: var(--blue-tint); border-color: #b5d8f5; }
+.see-page { display: flex; flex-direction: column; gap: 36px; } .see-intro { max-width: 62ch; margin-top: -22px; font-size: 1.15rem; }
+.see-page section { display: grid; grid-template-columns: minmax(160px, 1fr) 3fr; gap: 12px 32px; padding-top: 22px; border-top: 2px solid var(--line); }
+.see-page ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 2px 20px; }
+.see-page li a { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 12px; color: var(--ink); font-weight: 700; line-height: 1.35; text-decoration: none; }
+.see-page li a:hover { background: var(--paper); } .see-page li svg { flex: none; color: var(--go); translate: 0 2px; }
+.see-one { max-width: 860px; } .see-one h1 { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.1rem); margin-bottom: 18px; }
+.picture-wait { min-height: 420px; } .drawn { margin-top: 18px; font-size: .95rem; color: var(--ink-soft); } .card .state { min-height: 420px; }
+@media (max-width: 720px) { .see-page section { grid-template-columns: minmax(0, 1fr); } .see-link { padding: 0 8px; } }
+@media (max-width: 420px) { .see-link { font-size: .95rem; margin-right: 0; } }

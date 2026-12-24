@@ -20,6 +20,7 @@ Turns a roadmap.sh roadmap into lessons, a tutor, and tests. Success is the lear
 - Material is surface level by default; depth only when asked for.
 - Ideas shared by several roadmaps reuse the same lesson and the same progress.
 - Tests adapt, and advise rather than block.
+- Visuals: hand-made ones for common ideas, drawn by the tutor on request for the rest. Real numbers wherever the learner can change something; anything invented says so.
 - Voice answers are transcribed, editable, then graded on content.
 - JavaScript and Python answers run in the browser; other languages are read by the tutor.
 - roadmap.sh content is licensed for personal use. It is downloaded to this machine, never committed, and publishing it needs their permission.

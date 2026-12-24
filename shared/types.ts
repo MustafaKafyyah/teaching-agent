@@ -1,4 +1,5 @@
 /** Types shared by the server and the browser. */
+import type { LessonVisual } from './visual.ts'
 
 export interface Concept {
   /** Stable across roadmaps, so material and progress carry over. */
@@ -55,6 +56,8 @@ export interface LessonConcept extends ConceptLesson {
   mastery: number | null
   /** True when this was already written for another stop or roadmap. */
   reused: boolean
+  /** A picture of it, if there is one yet. The tutor can draw one on request. */
+  visual: LessonVisual | null
 }
 
 export interface Lesson {
