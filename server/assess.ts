@@ -292,6 +292,7 @@ async function advanceOnce(user: string, model: string, id: string): Promise<Ass
         const qs = await write(model, data.level, concepts,
           `The learner was unsure about these. Write exactly one follow-up question per concept to find out whether it was a slip or a real gap. Don't use these types again: ${[...new Set(used.map((e) => e.question.type))].join(', ')}. No voice questions.\nWhat went wrong:\n${mistakesIn(data).map((m) => `- ${m.title}: asked "${m.question}", answered "${m.given}"`).join('\n')}`,
           shaky.length, used.map((e) => e.question.prompt))
+        load(user, id) // Stops here if it was reset while we were writing.
         data.entries.push(...qs.map((q) => fresh(q, 1)))
         data.followUp = shaky.map((s) => s.title).join(', ')
         save(row, data, false)
@@ -312,6 +313,7 @@ async function advanceOnce(user: string, model: string, id: string): Promise<Ass
     recordConcepts(user, results.filter((r) => r.score >= 0.99), data.concepts, false)
   } else {
     data.verdict = await verdict(model, data, results)
+    load(user, id) // Stops here if it was reset meanwhile, so old progress can't come back.
     recordConcepts(user, results, data.concepts)
     if (row.slug && row.stop_id) setStopStatus(user, row.slug, row.stop_id, data.verdict.ready ? 'done' : 'review')
   }

@@ -50,6 +50,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn-plain { background: var(--paper); color: var(--ink); --edge: var(--line); border: 2px solid var(--line); }
 .btn-plain:disabled[aria-busy] { background: var(--paper); color: var(--ink); }
 .btn-warn { background: var(--amber); color: var(--ink); --edge: var(--amber-deep); }
+/* Only for things that can't be undone. */
+.btn-stop { background: var(--stop); --edge: var(--stop-ink); }
+.btn-stop:disabled[aria-busy] { background: var(--stop); }
 .btn-quiet { background: none; box-shadow: none; color: var(--ink-soft); padding-inline: 12px; }
 .btn-quiet:hover:not(:disabled) { color: var(--ink); background: rgb(20 48 74 / .07); }
 .btn-quiet:disabled, .btn-quiet:disabled[aria-busy] { background: none; color: #6d8295; }
@@ -158,6 +161,7 @@ body { overflow-x: clip; }
 .sheet { border: 0; padding: 0; margin: auto; width: min(460px, calc(100vw - 24px)); border-radius: 26px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px -16px rgb(20 48 74 / .55); }
 .sheet[open] { animation: arrive .4s var(--out); } .sheet::backdrop { background: rgb(20 48 74 / .5); }
 .sheet-in { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 28px 24px 22px; } .sheet h2 { padding-right: 44px; font-size: 1.65rem; }
+.sheet .kept { font-size: .95rem; color: var(--ink-soft); }
 .sheet-x { position: absolute; top: 16px; right: 14px; }
 .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .ideas li { padding: 4px 12px; border-radius: 99px; background: var(--go-tint); color: var(--go-deep); font-weight: 700; font-size: .95rem; }
 

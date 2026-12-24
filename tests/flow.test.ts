@@ -178,6 +178,87 @@ describe('spaced review', () => {
   })
 })
 
+describe('starting over', () => {
+  const count = (sql: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).get() as { n: number }).n
+  const map = (slug = 'backend') => call<RoadmapView>(`/roadmaps/${slug}`)
+  const chatIn = async (path: string) => (await raw_(`${path}/stops/t0/chat`, { message: 'hi', reading: null })).text()
+
+  it('resets one stop and leaves the others alone', async () => {
+    await chatIn('/roadmaps/backend')
+    await call('/roadmaps/backend/stops/t0/concepts/git', { deep: false })
+    const failed = await answerAll(await start(), () => false)
+    await call(`/assessments/${failed.id}/review`, {})
+    await answerAll(await start('backend', 't1'), () => true)
+    const after = await call<RoadmapView>('/roadmaps/backend/stops/t0/reset', {})
+    expect(after.stops[0]).toMatchObject({ status: 'new', mastery: 0, known: 0, reviewId: null })
+    expect(after.stops[1]).toMatchObject({ status: 'done', mastery: 1 })
+    expect(after.nextStopId).toBe('t0')
+    expect(await call('/roadmaps/backend/stops/t0/chat')).toEqual([])
+    await expect(call(`/assessments/${failed.id}`)).rejects.toThrow('no longer exists')
+    expect(count("material WHERE kind='review'")).toBe(0)
+    expect(count("material WHERE kind='lesson'")).toBe(1)
+  })
+
+  it('makes a stop new again even if the placement quiz had marked it known', async () => {
+    await answerAll(await call<Assessment>('/roadmaps/backend/placement', { selfRating: 'basics' }), () => true)
+    await call('/roadmaps/backend/stops/t0')
+    const after = await call<RoadmapView>('/roadmaps/backend/stops/t0/reset', {})
+    expect(after.stops.map((s) => s.known)).toEqual([0, 1, 1, 1, 1])
+    expect(after.placementDone).toBe(true)
+  })
+
+  it('resets a whole roadmap back to the first question', async () => {
+    await answerAll(await call<Assessment>('/roadmaps/backend/placement', { selfRating: 'basics' }), () => true)
+    await answerAll(await start(), () => true)
+    await call('/roadmaps/backend/projects/p1')
+    await chatIn('/roadmaps/backend')
+    await chatIn('/roadmaps/full-stack')
+    await answerAll(await start('full-stack', 't0'), () => true)
+    const after = await call<RoadmapView>('/roadmaps/backend/reset', {})
+    expect(after).toMatchObject({ placementDone: false, level: null, nextStopId: 't0' })
+    expect(after.stops.every((s) => s.status === 'new' && s.mastery === 0)).toBe(true)
+    expect(after.projects[0]).toMatchObject({ started: false, done: false })
+    expect((await map('full-stack')).stops[0]).toMatchObject({ status: 'done', mastery: 1 })
+    expect([count('chats'), count('assessments'), count('concept_state')]).toEqual([1, 1, 1])
+    const home = await call<{ roadmaps: { slug: string; started: boolean }[] }>('/home')
+    expect(home.roadmaps.find((r) => r.slug === 'backend')!.started).toBe(false)
+  })
+
+  it('keeps a shared idea that was also tested on another roadmap', async () => {
+    await answerAll(await start('backend', 't0'), () => true)
+    await answerAll(await start('full-stack', 't1'), () => true)
+    expect((await call<RoadmapView>('/roadmaps/backend/reset', {})).stops[0]).toMatchObject({ status: 'new', known: 1 })
+    expect((await map('full-stack')).stops[1]).toMatchObject({ status: 'done', known: 1 })
+    expect((await call<RoadmapView>('/roadmaps/full-stack/reset', {})).stops[1]).toMatchObject({ status: 'new', known: 0 })
+  })
+
+  it('drops an unfinished spaced review of forgotten ideas', async () => {
+    await answerAll(await start(), () => true)
+    db.exec('UPDATE concept_state SET due_at=1')
+    const spaced = await call<Assessment>('/spaced', {})
+    await call('/roadmaps/backend/stops/t0/reset', {})
+    await expect(call(`/assessments/${spaced.id}`)).rejects.toThrow('no longer exists')
+    expect(await call('/home')).toMatchObject({ due: 0, learned: 0 })
+  })
+
+  it('does not let a test that was still being marked bring progress back', async () => {
+    const a = await start()
+    for (const { question } of a.questions) await call(`/assessments/${a.id}/answers/${question.id}`, { kind: 'bool', value: true })
+    const marking = call(`/assessments/${a.id}/advance`, {}).catch((e: Error) => e.message)
+    while (!asked.at(-1)!.startsWith('Decision')) await Promise.resolve()
+    await call('/roadmaps/backend/stops/t0/reset', {})
+    const outcome = await marking
+    expect(outcome).toContain('no longer exists')
+    expect((await map()).stops[0]).toMatchObject({ status: 'new', mastery: 0 })
+    expect(count('assessments')).toBe(0)
+  })
+
+  it('refuses stops and roadmaps that do not exist', async () => {
+    await expect(call('/roadmaps/backend/stops/nope/reset', {})).rejects.toThrow('404')
+    await expect(call('/roadmaps/nope/reset', {})).rejects.toThrow('404')
+  })
+})
+
 describe('projects and chat', () => {
   it('saves drafts, refuses the untouched starter, and completes', async () => {
     await call('/roadmaps/backend/projects/p1')

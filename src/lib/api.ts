@@ -25,6 +25,8 @@ export const api = {
   setLevel: (slug: string, level: Level) => call<RoadmapView>(`/roadmaps/${e(slug)}/level`, { level }),
   placement: (slug: string, selfRating: Level) => call<Assessment>(`/roadmaps/${e(slug)}/placement`, { selfRating }),
   skip: (slug: string, stopIds: string[], skip: boolean) => call<RoadmapView>(`/roadmaps/${e(slug)}/skip`, { stopIds, skip }),
+  resetRoadmap: (slug: string) => call<RoadmapView>(`/roadmaps/${e(slug)}/reset`, {}),
+  resetStop: (slug: string, id: string) => call<RoadmapView>(`${stop(slug, id)}/reset`, {}),
   lesson: (slug: string, id: string) => call<Lesson>(stop(slug, id)),
   concept: (slug: string, id: string, key: string, deep = false) => call<ConceptLesson>(`${stop(slug, id)}/concepts/${e(key)}`, { deep }),
   test: (slug: string, id: string) => call<Assessment>(`${stop(slug, id)}/test`, {}),

@@ -7,6 +7,7 @@ import * as assess from './assess.ts'
 import { get, readMaterial, run } from './db.ts'
 import { HttpError } from './errors.ts'
 import { conceptStates, homeView, levelFor, markStarted, roadmapView, setLevel, setStopStatus, touchEnrollment } from './progress.ts'
+import { resetRoadmap, resetStop } from './reset.ts'
 import { findStop, loadCurriculum } from './roadmaps.ts'
 import * as teach from './teach.ts'
 
@@ -92,6 +93,17 @@ app.post('/api/roadmaps/:slug/skip', async (c) => {
   const curriculum = await loadCurriculum(c.req.param('slug'))
   const { stopIds, skip } = await body(c, z.object({ stopIds: z.array(z.string()).max(200), skip: z.boolean() }))
   for (const id of stopIds) setStopStatus(userOf(c), curriculum.slug, findStop(curriculum, id).id, skip ? 'skipped' : 'new')
+  return c.json(roadmapView(userOf(c), curriculum))
+})
+
+app.post('/api/roadmaps/:slug/reset', async (c) => {
+  const curriculum = await loadCurriculum(c.req.param('slug'))
+  resetRoadmap(userOf(c), curriculum)
+  return c.json(roadmapView(userOf(c), curriculum))
+})
+app.post('/api/roadmaps/:slug/stops/:stop/reset', async (c) => {
+  const curriculum = await loadCurriculum(c.req.param('slug'))
+  resetStop(userOf(c), curriculum, findStop(curriculum, c.req.param('stop')))
   return c.json(roadmapView(userOf(c), curriculum))
 })
 

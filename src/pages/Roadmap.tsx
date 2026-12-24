@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Check, ExternalLink, FastForward, Flag, Hammer, RotateCw, X } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, FastForward, Flag, Hammer, RotateCcw, RotateCw, X } from 'lucide-react'
 import { Link, useLocation } from 'wouter'
 import type { Level, RoadmapView, StopView } from '../../shared/types.ts'
 import { Roadie } from '../components/Roadie.tsx'
@@ -69,6 +69,7 @@ function RoadMap({ map }: { map: RoadmapView }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
   const cache = useQueryClient()
   const level = useMutation({ mutationFn: (l: Level) => api.setLevel(map.slug, l), onSuccess: (m) => cache.setQueryData(['roadmap', map.slug], m) })
   useLayoutEffect(() => {
@@ -106,6 +107,7 @@ function RoadMap({ map }: { map: RoadmapView }) {
         <div className="map-tools">
           <label>Teach me as <select value={map.level ?? 'beginner'} disabled={level.isPending} onChange={(e) => level.mutate(e.target.value as Level)}>{LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name.toLowerCase()}</option>)}</select></label>
           <a href={map.url} target="_blank" rel="noreferrer">Original roadmap<ExternalLink size={15} /></a>
+          <Button tone="quiet" aria-haspopup="dialog" onClick={() => setResetting(true)}><RotateCcw size={17} />Reset</Button>
         </div>
       </header>
       {level.error && <Notice>{level.error.message}</Notice>}
@@ -151,6 +153,7 @@ function RoadMap({ map }: { map: RoadmapView }) {
         </ol>
       </div>
       {open && <StopSheet map={map} stop={open} onClose={() => setOpenId(null)} />}
+      {resetting && <ResetRoadmap map={map} onClose={() => setResetting(false)} />}
     </main>
   )
 }
@@ -169,6 +172,46 @@ const Tree = ({ x, y, big }: { x: number; y: number; big: boolean }) => (
   </g>
 )
 
+function Sheet({ dialog, title, onClose, children }: { dialog: RefObject<HTMLDialogElement | null>; title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => { dialog.current?.showModal() }, [dialog])
+  return (
+    <dialog ref={dialog} className="sheet" aria-labelledby="sheet-title" onClose={onClose} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close() }}>
+      <div className="sheet-in">
+        <button type="button" className="icon-btn sheet-x" aria-label="Close" onClick={() => dialog.current?.close()}><X size={22} /></button>
+        <h2 id="sheet-title">{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+/** Resets, then drops everything the browser remembered from before. */
+function useReset(slug: string, reset: () => Promise<RoadmapView>, onDone: () => void) {
+  const cache = useQueryClient()
+  return useMutation({
+    mutationFn: reset,
+    onSuccess: (m) => {
+      cache.removeQueries({ predicate: ({ queryKey: [kind, of] }) => !(kind === 'roadmap' && of === slug) })
+      onDone()
+      cache.setQueryData(['roadmap', slug], m)
+    },
+  })
+}
+
+function ResetRoadmap({ map, onClose }: { map: RoadmapView; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const reset = useReset(map.slug, () => api.resetRoadmap(map.slug), () => { ref.current?.close(); window.scrollTo({ top: 0 }) })
+  return (
+    <Sheet dialog={ref} title={`Reset all of ${map.title}?`} onClose={onClose}>
+      <p>This erases your progress, test results, tutor chats and mini project work on this roadmap. You'll choose your level again. It can't be undone.</p>
+      <p className="kept">Lessons already written stay saved, and so do ideas you've been tested on in other roadmaps.</p>
+      {reset.error && <Notice>{reset.error.message}</Notice>}
+      <Button tone="plain" className="btn-big" disabled={reset.isPending} onClick={() => ref.current?.close()}>Keep my progress</Button>
+      <Button tone="stop" className="btn-big" busy={reset.isPending} onClick={() => reset.mutate()}>Reset the whole roadmap</Button>
+    </Sheet>
+  )
+}
+
 function StopSheet({ map, stop, onClose }: { map: RoadmapView; stop: StopView; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const cache = useQueryClient()
@@ -176,22 +219,32 @@ function StopSheet({ map, stop, onClose }: { map: RoadmapView; stop: StopView; o
     mutationFn: (on: boolean) => api.skip(map.slug, [stop.id], on),
     onSuccess: (m) => { cache.setQueryData(['roadmap', map.slug], m); onClose() },
   })
-  useEffect(() => { ref.current?.showModal() }, [])
+  const [resetting, setResetting] = useState(false)
+  const reset = useReset(map.slug, () => api.resetStop(map.slug, stop.id), () => ref.current?.close())
+  const name = `${stop.title}${stop.part ? ` (part ${stop.part.index} of ${stop.part.of})` : ''}`
+  if (resetting) {
+    return (
+      <Sheet key="reset" dialog={ref} title={`Reset ${name}?`} onClose={onClose}>
+        <p>This erases your progress, test results and tutor chat for this stop, so it's like new. It can't be undone.</p>
+        <p className="kept">The lesson stays saved, and so do ideas you've been tested on at other stops. Mini projects aren't touched.</p>
+        {reset.error && <Notice>{reset.error.message}</Notice>}
+        <Button tone="plain" className="btn-big" disabled={reset.isPending} onClick={() => setResetting(false)}>Keep my progress</Button>
+        <Button tone="stop" className="btn-big" busy={reset.isPending} onClick={() => reset.mutate()}>Reset this stop</Button>
+      </Sheet>
+    )
+  }
   const at = `/r/${map.slug}`
   const id = encodeURIComponent(stop.id)
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby="stop-title" onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}>
-      <div className="sheet-in">
-        <button type="button" className="icon-btn sheet-x" aria-label="Close" onClick={() => ref.current?.close()}><X size={22} /></button>
-        <h2 id="stop-title">{stop.title}{stop.part && ` (part ${stop.part.index} of ${stop.part.of})`}</h2>
+    <Sheet key="stop" dialog={ref} title={name} onClose={onClose}>
         {stop.topic !== stop.title && <p>Part of {stop.topic}</p>}
         <ul className="ideas">{stop.concepts.map((c) => <li key={c.key}>{c.title}</li>)}</ul>
         {stop.reviewId && <Link className="btn btn-warn btn-big" href={`/quiz/${stop.reviewId}/review`}><RotateCw size={20} />Review what you missed</Link>}
         <Link className={`btn btn-big ${stop.reviewId ? 'btn-plain' : 'btn-go'}`} href={`${at}/s/${id}`}>{stop.status === 'done' ? 'Read it again' : stop.status === 'new' || stop.status === 'skipped' ? 'Start the lesson' : 'Open the lesson'}<ArrowRight size={20} /></Link>
         <Link className="btn btn-plain btn-big" href={`${at}/t/${id}`}>{stop.status === 'new' ? 'I know this, test me' : 'Take the test'}</Link>
         {stop.status !== 'done' && <Button tone="quiet" busy={skip.isPending} onClick={() => skip.mutate(stop.status !== 'skipped')}>{stop.status === 'skipped' ? 'Put it back on my road' : 'Skip this stop'}</Button>}
+        {(stop.status === 'started' || stop.status === 'review' || stop.status === 'done') && <Button tone="quiet" disabled={skip.isPending} onClick={() => setResetting(true)}><RotateCcw size={18} />Reset this stop</Button>}
         {skip.error && <Notice>{skip.error.message}</Notice>}
-      </div>
-    </dialog>
+    </Sheet>
   )
 }

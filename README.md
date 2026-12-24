@@ -41,7 +41,9 @@ Voice answers use your browser's speech recognition (Chrome, Edge, Safari). Chro
 
 ## Your data
 
-Everything is in `data/tutor.db`. Back up that file to keep your progress; delete it to start over. It is not committed to git.
+Everything is in `data/tutor.db`. Back up that file to keep your progress; delete it to start over completely. It is not committed to git.
+
+To start over on just one roadmap, open its map and choose **Reset**. For a single stop, click the stop, then **Reset this stop**. Lessons already written are kept, and so are ideas you were tested on elsewhere.
 
 ## The tutor
 

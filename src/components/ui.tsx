@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { Link } from 'wouter'
 import { Roadie } from './Roadie.tsx'
 
-export function Button({ tone = 'go', busy, children, className = '', disabled, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'go' | 'plain' | 'warn' | 'quiet'; busy?: boolean }) {
+export function Button({ tone = 'go', busy, children, className = '', disabled, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'go' | 'plain' | 'warn' | 'stop' | 'quiet'; busy?: boolean }) {
   return (
     <button type="button" className={`btn btn-${tone} ${className}`} disabled={disabled || busy} aria-busy={busy || undefined} {...p}>
       {busy && <span className="spinner" aria-hidden="true" />}{children}
