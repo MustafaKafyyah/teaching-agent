@@ -1,9 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, Layers, MessageCircle, PencilRuler, Play, RotateCw, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Layers, PencilRuler, Play, RotateCw, Sparkles, X } from 'lucide-react'
 import { Link, useLocation } from 'wouter'
 import type { ConceptLesson, Lesson, LessonConcept } from '../../shared/types.ts'
-import { Chat } from '../components/Chat.tsx'
 import { QuickCheck } from '../components/QuickCheck.tsx'
 import { Button, Markdown, Meter, Notice, Problem, useFocusOn, Working } from '../components/ui.tsx'
 import { api } from '../lib/api.ts'
@@ -25,7 +24,6 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
   const cache = useQueryClient()
   // `card` counts through a concept's steps: its cards, its picture if it has one, then its quick check.
   const [at, setAt] = useState({ concept: 0, card: 0, deep: false })
-  const [chat, setChat] = useState(() => window.matchMedia('(min-width: 1080px)').matches)
 
   // Each idea is written separately, so the first is readable while the rest are on the way.
   const parts = useQueries({
@@ -95,11 +93,10 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
 
   const fraction = (at.concept + (steps.length ? Math.min(at.card, steps.length) / steps.length : 0)) / lesson.concepts.length
   return (
-    <div className={`focus lesson ${chat ? 'with-chat' : ''}`}>
+    <div className="focus lesson">
       <header className="focus-bar">
         <Link href={`/r/${slug}`} className="icon-btn" aria-label="Back to the map"><X size={24} /></Link>
         <Meter value={fraction} label="Lesson progress" />
-        <button type="button" className="chat-toggle" aria-pressed={chat} onClick={() => setChat(!chat)}><MessageCircle size={20} />Ask Roadie</button>
       </header>
       <nav className="concepts" aria-label="Ideas in this lesson">
         {lesson.concepts.map((c, i) => (
@@ -153,7 +150,6 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
         {data && !at.deep && <Button tone="quiet" onClick={() => setAt({ ...at, card: 0, deep: true })}><Layers size={18} />Go deeper</Button>}
         <Button onClick={next} disabled={!data}>{lastStep && at.deep ? 'Back to the lesson' : lastStep && lastConcept ? 'Take the test' : lastStep ? 'Next idea' : 'Next'}<ArrowRight size={20} /></Button>
       </footer>
-      {chat && <Chat slug={slug} stopId={stop.id} reading={meta.title} onClose={() => setChat(false)} />}
     </div>
   )
 }

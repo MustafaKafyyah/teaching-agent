@@ -40,6 +40,7 @@ db.exec(`
     user_id TEXT NOT NULL, slug TEXT NOT NULL, slot TEXT NOT NULL, data TEXT NOT NULL,
     PRIMARY KEY (user_id, slug, slot)
   );
+  -- From the tutor chat, since removed. Kept so a reset still clears old conversations.
   CREATE TABLE IF NOT EXISTS chats (
     user_id TEXT NOT NULL, thread TEXT NOT NULL, messages TEXT NOT NULL, PRIMARY KEY (user_id, thread)
   );

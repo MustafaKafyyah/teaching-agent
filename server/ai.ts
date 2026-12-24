@@ -4,7 +4,7 @@
  * It runs through the Agent SDK, which uses the Claude Code login on this
  * machine, or ANTHROPIC_API_KEY when one is set. A Claude subscription login is
  * for the subscriber's own use: before hosting this for other people, set an
- * API key (or replace the two functions below).
+ * API key (or replace `generate` below).
  */
 import { tmpdir } from 'node:os'
 import { query, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk'
@@ -17,7 +17,7 @@ export const DEFAULT_MODEL = process.env.TUTOR_MODEL ?? MODELS[0]
 const EFFORT = 'low'
 /** Which credential the tutor uses. Only ever the kind: the key itself never leaves the server. */
 export const usesApiKey = () => !!process.env.ANTHROPIC_API_KEY
-interface Ask { model: string; system: string; prompt: string; signal?: AbortSignal }
+interface Ask { model: string; system: string; prompt: string }
 
 // Each call starts a small Claude process, so keep the number running at once modest.
 const MAX_RUNNING = 4
@@ -37,9 +37,6 @@ async function slot() {
 }
 
 function options(ask: Ask, extra: Options = {}): Options {
-  const abortController = new AbortController()
-  if (ask.signal?.aborted) abortController.abort()
-  ask.signal?.addEventListener('abort', () => abortController.abort(), { once: true })
   return {
     model: ask.model,
     effort: EFFORT,
@@ -51,7 +48,6 @@ function options(ask: Ask, extra: Options = {}): Options {
     strictMcpConfig: true,
     persistSession: false,
     cwd: tmpdir(),
-    abortController,
     ...extra,
   }
 }
@@ -107,30 +103,6 @@ export async function generate<S extends z.ZodType>(schema: S, ask: Ask): Promis
     }
     throw problem ?? vague()
   } catch (e) {
-    if (e instanceof HttpError) throw e
-    console.error('[ai]', e)
-    throw problem ?? vague()
-  } finally {
-    release()
-  }
-}
-
-/** Plain text, piece by piece. */
-export async function* stream(ask: Ask): AsyncGenerator<string> {
-  const release = await slot()
-  let problem: HttpError | null = null
-  let sent = false
-  try {
-    for await (const m of query({ prompt: ask.prompt, options: options(ask, { includePartialMessages: true }) })) {
-      problem = problemIn(m) ?? problem
-      if (m.type === 'stream_event' && m.event.type === 'content_block_delta' && m.event.delta.type === 'text_delta') {
-        sent = true
-        yield m.event.delta.text
-      }
-      if (m.type === 'result' && (m.subtype !== 'success' || m.is_error || !sent)) throw problem ?? vague()
-    }
-  } catch (e) {
-    if (ask.signal?.aborted) return
     if (e instanceof HttpError) throw e
     console.error('[ai]', e)
     throw problem ?? vague()

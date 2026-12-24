@@ -1,7 +1,7 @@
-/** Lessons, deep dives, targeted reviews, tutor chat and mini projects. */
+/** Lessons, deep dives, targeted reviews and mini projects. */
 import { z } from 'zod'
-import type { ChatMessage, Concept, ConceptLesson, Curriculum, Level, Project, ReviewMaterial, Stop } from '../shared/types.ts'
-import { generate, stream } from './ai.ts'
+import type { Concept, ConceptLesson, Curriculum, Level, Project, ReviewMaterial, Stop } from '../shared/types.ts'
+import { generate } from './ai.ts'
 import { get, readMaterial, run, saveMaterial } from './db.ts'
 import { HttpError } from './errors.ts'
 import { projectSlots } from './progress.ts'
@@ -120,49 +120,6 @@ intro: one or two encouraging sentences about what this review will clear up.`,
     saveMaterial('review', assessmentId, level, review)
     return review
   })
-}
-
-// -------------------------------------------------------------------- chat
-
-export function chatHistory(user: string, thread: string): ChatMessage[] {
-  const row = get<{ messages: string }>('SELECT messages FROM chats WHERE user_id=? AND thread=?', user, thread)
-  return row ? JSON.parse(row.messages) : []
-}
-const saveChat = (user: string, thread: string, messages: ChatMessage[]) =>
-  run('INSERT OR REPLACE INTO chats VALUES (?,?,?)', user, thread, JSON.stringify(messages.slice(-60)))
-export const clearChat = (user: string, thread: string) => run('DELETE FROM chats WHERE user_id=? AND thread=?', user, thread)
-
-export async function* chat(o: {
-  user: string; model: string; level: Level; c: Curriculum; stop: Stop; reading: string | null; message: string; signal: AbortSignal
-}): AsyncGenerator<string> {
-  const thread = `${o.c.slug}/${o.stop.id}`
-  const history = chatHistory(o.user, thread)
-  const material = o.stop.concepts
-    .map((k) => readMaterial<ConceptLesson>('lesson', k.key, o.level))
-    .filter((l) => l !== null)
-    .map((l) => `## ${l.title}\n${l.gist}\n${l.cards.map((c) => c.body).join('\n')}`)
-    .join('\n\n')
-  let reply = ''
-  for await (const piece of stream({
-    model: o.model,
-    signal: o.signal,
-    system: `You are a one-to-one tutor for ${LEVELS[o.level]}. They are on "${o.stop.title}" in the ${o.c.title} roadmap${o.reading ? `, currently reading about "${o.reading}"` : ''}.
-${VOICE}
-Keep replies short (under 120 words) unless they ask for depth; then go as deep as they want. Use markdown and code blocks where they help. When someone is confused, try a different angle rather than repeating yourself, and sometimes end with one small question to check they've got it. If they wander off topic, answer briefly and steer back.
-
-The lesson they are reading:
-${material || '(not written yet)'}`,
-    prompt: `${history.slice(-16).map((m) => `<${m.role}>\n${m.content}\n</${m.role}>`).join('\n')}
-<user>
-${o.message}
-</user>
-
-Reply as the assistant to the last user message. Write only the reply.`,
-  })) {
-    reply += piece
-    yield piece
-  }
-  if (reply) saveChat(o.user, thread, [...history, { role: 'user', content: o.message }, { role: 'assistant', content: reply }])
 }
 
 // ---------------------------------------------------------------- projects

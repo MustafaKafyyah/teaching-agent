@@ -203,7 +203,7 @@ function ResetRoadmap({ map, onClose }: { map: RoadmapView; onClose: () => void 
   const reset = useReset(map.slug, () => api.resetRoadmap(map.slug), () => { ref.current?.close(); window.scrollTo({ top: 0 }) })
   return (
     <Sheet dialog={ref} title={`Reset all of ${map.title}?`} onClose={onClose}>
-      <p>This erases your progress, test results, tutor chats and mini project work on this roadmap. You'll choose your level again. It can't be undone.</p>
+      <p>This erases your progress, test results and mini project work on this roadmap. You'll choose your level again. It can't be undone.</p>
       <p className="kept">Lessons already written stay saved, and so do ideas you've been tested on in other roadmaps.</p>
       {reset.error && <Notice>{reset.error.message}</Notice>}
       <Button tone="plain" className="btn-big" disabled={reset.isPending} onClick={() => ref.current?.close()}>Keep my progress</Button>
@@ -225,7 +225,7 @@ function StopSheet({ map, stop, onClose }: { map: RoadmapView; stop: StopView; o
   if (resetting) {
     return (
       <Sheet key="reset" dialog={ref} title={`Reset ${name}?`} onClose={onClose}>
-        <p>This erases your progress, test results and tutor chat for this stop, so it's like new. It can't be undone.</p>
+        <p>This erases your progress and test results for this stop, so it's like new. It can't be undone.</p>
         <p className="kept">The lesson stays saved, and so do ideas you've been tested on at other stops. Mini projects aren't touched.</p>
         {reset.error && <Notice>{reset.error.message}</Notice>}
         <Button tone="plain" className="btn-big" disabled={reset.isPending} onClick={() => setResetting(false)}>Keep my progress</Button>

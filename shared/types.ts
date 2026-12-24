@@ -199,5 +199,4 @@ export interface RoadmapSummary {
 
 export interface Home { roadmaps: RoadmapSummary[]; due: number; nextDueAt: number | null; learned: number }
 
-export interface ChatMessage { role: 'user' | 'assistant'; content: string }
 export interface Settings { model: string }

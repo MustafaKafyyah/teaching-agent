@@ -9,7 +9,6 @@ vi.mock('../server/ai.ts', async () => {
   const MODELS = ['claude-sonnet-5-6']
   return {
     MODELS, DEFAULT_MODEL: MODELS[0], usesApiKey: () => false,
-    stream: async function* () { yield 'Hel'; yield 'lo' },
     generate: async (_schema: unknown, { prompt }: { prompt: string }) => {
       asked.push(prompt)
       if (failNext) { const e = failNext; failNext = null; throw e }
@@ -184,10 +183,11 @@ describe('spaced review', () => {
 describe('starting over', () => {
   const count = (sql: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).get() as { n: number }).n
   const map = (slug = 'backend') => call<RoadmapView>(`/roadmaps/${slug}`)
-  const chatIn = async (path: string) => (await raw_(`${path}/stops/t0/chat`, { message: 'hi', reading: null })).text()
+  // Conversations left over from when there was a tutor chat.
+  const oldChat = (thread: string) => db.prepare('INSERT INTO chats VALUES (?,?,?)').run('local', thread, '[]')
 
   it('resets one stop and leaves the others alone', async () => {
-    await chatIn('/roadmaps/backend')
+    oldChat('backend/t0')
     await call('/roadmaps/backend/stops/t0/concepts/git', { deep: false })
     const failed = await answerAll(await start(), () => false)
     await call(`/assessments/${failed.id}/review`, {})
@@ -196,7 +196,7 @@ describe('starting over', () => {
     expect(after.stops[0]).toMatchObject({ status: 'new', mastery: 0, known: 0, reviewId: null })
     expect(after.stops[1]).toMatchObject({ status: 'done', mastery: 1 })
     expect(after.nextStopId).toBe('t0')
-    expect(await call('/roadmaps/backend/stops/t0/chat')).toEqual([])
+    expect(count('chats')).toBe(0)
     await expect(call(`/assessments/${failed.id}`)).rejects.toThrow('no longer exists')
     expect(count("material WHERE kind='review'")).toBe(0)
     expect(count("material WHERE kind='lesson'")).toBe(1)
@@ -214,8 +214,8 @@ describe('starting over', () => {
     await answerAll(await call<Assessment>('/roadmaps/backend/placement', { selfRating: 'basics' }), () => true)
     await answerAll(await start(), () => true)
     await call('/roadmaps/backend/projects/p1')
-    await chatIn('/roadmaps/backend')
-    await chatIn('/roadmaps/full-stack')
+    oldChat('backend/t0')
+    oldChat('full-stack/t0')
     await answerAll(await start('full-stack', 't0'), () => true)
     const after = await call<RoadmapView>('/roadmaps/backend/reset', {})
     expect(after).toMatchObject({ placementDone: false, level: null, nextStopId: 't0' })
@@ -291,7 +291,7 @@ describe('visuals', () => {
   })
 })
 
-describe('projects and chat', () => {
+describe('projects', () => {
   it('saves drafts, refuses the untouched starter, and completes', async () => {
     await call('/roadmaps/backend/projects/p1')
     await expect(call('/roadmaps/backend/projects/p1', { submission: '# TODO ', review: true })).rejects.toThrow('still the starter')
@@ -299,11 +299,6 @@ describe('projects and chat', () => {
     expect(await call('/roadmaps/backend/projects/p1')).toMatchObject({ submission: 'draft', feedback: null })
     await call('/roadmaps/backend/projects/p1', { submission: 'work', review: true })
     expect((await call<RoadmapView>('/roadmaps/backend')).projects[0]).toMatchObject({ id: 'p1', done: true, afterStopId: 't3' })
-  })
-  it('streams a reply and remembers it', async () => {
-    const res = await raw_('/roadmaps/backend/stops/t0/chat', { message: 'hi', reading: null })
-    expect(await res.text()).toContain('event: done')
-    expect(await call('/roadmaps/backend/stops/t0/chat')).toEqual([{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'Hello' }])
   })
 })
 

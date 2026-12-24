@@ -1,5 +1,4 @@
 import { Hono, type Context } from 'hono'
-import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import type { Lesson, Settings } from '../shared/types.ts'
 import { DEFAULT_MODEL, MODELS, usesApiKey } from './ai.ts'
@@ -159,33 +158,6 @@ app.post('/api/roadmaps/:slug/stops/:stop/continue', async (c) => {
   // The learner chose to move on; the weak concepts stay in the review rotation.
   setStopStatus(user, curriculum.slug, stop.id, 'done')
   return c.json(roadmapView(user, curriculum))
-})
-
-app.get('/api/roadmaps/:slug/stops/:stop/chat', async (c) => {
-  const { user, curriculum, stop } = await stopAt(c)
-  return c.json(teach.chatHistory(user, `${curriculum.slug}/${stop.id}`))
-})
-app.post('/api/roadmaps/:slug/stops/:stop/chat/clear', async (c) => {
-  const { user, curriculum, stop } = await stopAt(c)
-  teach.clearChat(user, `${curriculum.slug}/${stop.id}`)
-  return c.json([])
-})
-app.post('/api/roadmaps/:slug/stops/:stop/chat', async (c) => {
-  const { user, model, curriculum, level, stop } = await stopAt(c)
-  const { message, reading } = await body(c, z.object({ message: z.string().trim().min(1).max(8000), reading: z.string().max(200).nullable() }))
-  const abort = new AbortController()
-  return streamSSE(c, async (sse) => {
-    sse.onAbort(() => abort.abort())
-    try {
-      for await (const text of teach.chat({ user, model, level, c: curriculum, stop, reading, message, signal: abort.signal })) {
-        await sse.writeSSE({ event: 'text', data: JSON.stringify(text) })
-      }
-      await sse.writeSSE({ event: 'done', data: '""' })
-    } catch (e) {
-      if (!(e instanceof HttpError)) console.error(e)
-      await sse.writeSSE({ event: 'error', data: JSON.stringify(e instanceof HttpError ? e.message : 'The tutor lost its train of thought. Try again.') })
-    }
-  })
 })
 
 app.get('/api/roadmaps/:slug/projects/:slot', async (c) => {
