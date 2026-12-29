@@ -28,7 +28,7 @@ export interface RawRoadmap {
 
 const MAX_CONCEPTS_PER_STOP = 6
 
-/** Names that mean different things on different roadmaps, so never shared. */
+/** Names that mean different things on different roadmaps, so never shared. "slug/name" sets apart just that roadmap's. */
 const CONTEXTUAL = new Set([
   'introduction', 'learn the basics', 'basic concepts', 'basic syntax', 'testing', 'security', 'best practices',
   'applications', 'use cases', 'tools', 'model', 'models', 'context', 'examples', 'metrics', 'prediction', 'tuning',
@@ -37,6 +37,7 @@ const CONTEXTUAL = new Set([
   'cost management', 'roles and responsibilities', 'roles responsibilities', 'common vulnerabilities', 'monitoring',
   'document', 'column', 'graph', 'batch', 'hybrid', 'realtime', 'database', 'census', 'segment',
   'logging', 'instructions', 'output', 'input', 'usage examples', 'error handling', 'functional testing',
+  'basics', 'advanced topics', 'kubernetes/logs',
 ])
 
 /** Different spellings of one idea, so material and progress carry across roadmaps. */
@@ -50,7 +51,7 @@ const ALIASES: Record<string, string> = {
   'rest': 'restful apis', 'rest principles': 'restful apis', 'graphql apis': 'graphql', 'grpc apis': 'grpc', 'soap apis': 'soap',
   'llm fundamentals': 'how llms work', 'multi agent': 'multi agents', 'ci cd': 'ci cd',
   'tools functions': 'function calling', 'tools function calling': 'function calling',
-  'deployment models ci cd': 'ci cd', 'supervised learning': 'supervised learning',
+  'deployment models ci cd': 'ci cd', 'ci cd integration': 'ci cd', 'overview of kubernetes': 'kubernetes', 'supervised learning': 'supervised learning',
   'what is supervised learning': 'supervised learning', 'what is unsupervised learning': 'unsupervised learning',
   'what is reinforcement learning': 'reinforcement learning', 'agents usecases': 'agent use cases',
   'what are apis': 'what are apis', 'token based auth': 'token authentication', 'token authentication': 'token authentication',
@@ -61,11 +62,22 @@ export const normalize = (s: string) =>
 
 export function conceptKey(label: string, slug: string, parent: string): string {
   const n = normalize(label)
-  if (CONTEXTUAL.has(n)) {
+  if (CONTEXTUAL.has(n) || CONTEXTUAL.has(`${slug}/${n}`)) {
     const p = normalize(parent)
     return (p && p !== n ? `${slug}/${p}/${n}` : `${slug}/${n}`).replace(/ /g, '-')
   }
   return (ALIASES[n] ?? n).replace(/ /g, '-')
+}
+
+/**
+ * Groups a drawing only joins to their topic with decorative lines. A group with a caption
+ * under it gets that caption as its heading. Names that are gone from the drawing are ignored.
+ */
+const DRAWN_GROUPS: Record<string, { topic: string; caption?: string; members: string[] }[]> = {
+  kubernetes: [
+    { topic: 'Advanced Topics', members: ['Creating Custom Controllers', 'Custom Schedulers and Extenders', 'Custom Resource Definitions (CRDs)', 'Kubernetes Extensions and APIs'] },
+    { topic: 'Advanced Topics', caption: 'Cluster Operations', members: ['Should you manage your own Cluster?', 'Installing the Control Plane', 'Adding and Managing Worker Nodes', 'Multi-Cluster Management'] },
+  ],
 }
 
 interface Box { id: string; label: string; x: number; y: number; w: number; h: number; type: string }
@@ -159,6 +171,16 @@ export function buildCurriculum(raw: RawRoadmap): Curriculum {
     adj.get(b)!.add(a)
   }
   for (const e of raw.edges) if (byId.has(e.source) && byId.has(e.target)) link(e.source, e.target)
+
+  for (const g of DRAWN_GROUPS[raw.slug] ?? []) {
+    const find = (label: string) => boxes.find((b) => b.label === label)
+    const topic = find(g.topic)
+    const group = g.members.map(find).filter((b) => b !== undefined)
+    if (!topic || !group.length) continue
+    group.forEach((b) => link(topic.id, b.id))
+    const caption = g.caption && find(g.caption)
+    if (caption) caption.y = Math.min(...group.map((b) => b.y)) - caption.h
+  }
 
   // 1. Edges: spread outward from every topic at once, never through another topic.
   const owner = new Map<string, string>(topics.map((t) => [t.id, t.id]))

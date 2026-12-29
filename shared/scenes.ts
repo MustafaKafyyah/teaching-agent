@@ -286,7 +286,7 @@ const SYSTEMS: Exhibit[] = [
     ], 'work>stage stage>repo repo>remote mate>remote'),
   },
   {
-    id: 'kubernetes', group: 'Building systems', keys: ['kubernetes', 'google-cloud-gke', 'aws-eks', 'cluster-management-tools', 'declarative-vs-imperative'],
+    id: 'kubernetes', group: 'Building systems', keys: ['kubernetes', 'google-cloud-gke', 'aws-eks', 'cluster-management-tools', 'declarative-vs-imperative', 'replicasets'],
     visual: scene('table', 'Kubernetes keeps things the way you asked', [], [
       at('', 'You say what you want', 'Not "start three copies", but "there should be three". Kubernetes works out the rest.', { wire: 'replicas: 3', columns: ['Copy', 'Machine', 'State'], rows: [] }),
       at('', 'It finds room', 'The scheduler puts each copy on a machine with enough free memory and CPU.', { columns: ['Copy', 'Machine', 'State'], rows: [['web-1', 'A', 'running'], ['web-2', 'B', 'running'], ['web-3', 'C', 'running']], mark: [0, 1, 2] }),

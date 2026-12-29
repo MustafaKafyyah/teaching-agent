@@ -33,12 +33,33 @@ describe('buildCurriculum', () => {
       node('a', 'topic', 'ML', 0, 0), node('t', 'todo', 'Classic (Sup., Unsup.), Deep', 0, 53), node('c', 'subtopic', 'Checkpoint - Apps', 0, 106),
     ]))).toEqual(['ML: ML, Classic (Sup., Unsup.), Deep'])
   })
+
+  it('joins groups the Kubernetes drawing only links with decorative lines', () => {
+    const nodes = [
+      node('s', 'topic', 'Scheduling', -224, 1132), node('b', 'subtopic', 'Basics', -284, 1224, 49, 275),
+      node('u', 'subtopic', 'Taints and Tolerations', -284, 1277, 49, 275), node('t', 'subtopic', 'Topology Spread Constraints', -284, 1330, 49, 275),
+      node('p', 'subtopic', 'Evictions', -128, 1383, 49, 120), node('a', 'topic', 'Advanced Topics', -288, 1784),
+      node('c', 'subtopic', 'Creating Custom Controllers', -364, 1471, 49, 336), node('d', 'subtopic', 'Kubernetes Extensions and APIs', -364, 1524, 49, 336),
+      node('m', 'subtopic', 'Installing the Control Plane', -15, 1470, 49, 336), node('n', 'subtopic', 'Multi-Cluster Management', -15, 1629, 49, 336),
+      node('l', 'label', 'Cluster Operations', -13, 1700, 38, 161), node('w', 'subtopic', 'Adding and Managing Worker Nodes', -15, 1576, 49, 336),
+    ]
+    expect(outline(buildCurriculum({ slug: 'kubernetes', title: 'K', nodes, edges: [{ source: 's', target: 'b' }] }))).toEqual([
+      'Scheduling: Scheduling, Basics, Taints and Tolerations, Topology Spread Constraints, Evictions',
+      'Advanced Topics: Advanced Topics, Creating Custom Controllers, Kubernetes Extensions and APIs',
+      'Cluster Operations: Installing the Control Plane, Adding and Managing Worker Nodes, Multi-Cluster Management',
+    ])
+  })
 })
 
 describe('conceptKey', () => {
   it('shares the same idea across roadmaps', () => {
     expect(conceptKey('RAG', 'a', 'x')).toBe(conceptKey('What are RAGs?', 'b', 'y'))
     expect(conceptKey('JWT Auth', 'a', 'x')).toBe(conceptKey('JWT ', 'b', 'y'))
+  })
+  it('can set a name apart on one roadmap only', () => {
+    expect(conceptKey('Logs', 'data-engineer', 'Sources of Data')).toBe('logs')
+    expect(conceptKey('Logs', 'kubernetes', 'Monitoring and Logging')).toBe('kubernetes/monitoring-and-logging/logs')
+    expect(conceptKey('Overview of Kubernetes', 'kubernetes', 'Introduction')).toBe(conceptKey('Kubernetes', 'backend', 'Containers'))
   })
   it('keeps vague names separate, and C, C++ and C# apart', () => {
     expect(conceptKey('Introduction', 'a', 'Introduction')).not.toBe(conceptKey('Introduction', 'b', 'Introduction'))

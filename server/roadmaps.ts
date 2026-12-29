@@ -14,6 +14,7 @@ export const ROADMAPS: { slug: string; title: string }[] = [
   { slug: 'forward-deployed-engineer', title: 'Forward Deployed Engineer' },
   { slug: 'api-design', title: 'API Design' },
   { slug: 'ai-agents', title: 'AI Agents' },
+  { slug: 'kubernetes', title: 'Kubernetes' },
 ]
 
 const cache = new Map<string, Curriculum>()
