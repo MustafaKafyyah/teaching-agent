@@ -37,7 +37,7 @@ const CONTEXTUAL = new Set([
   'cost management', 'roles and responsibilities', 'roles responsibilities', 'common vulnerabilities', 'monitoring',
   'document', 'column', 'graph', 'batch', 'hybrid', 'realtime', 'database', 'census', 'segment',
   'logging', 'instructions', 'output', 'input', 'usage examples', 'error handling', 'functional testing',
-  'basics', 'advanced topics', 'kubernetes/logs',
+  'basics', 'advanced topics', 'kubernetes/logs', 'kubernetes/configuration management',
 ])
 
 /** Different spellings of one idea, so material and progress carry across roadmaps. */
@@ -51,7 +51,9 @@ const ALIASES: Record<string, string> = {
   'rest': 'restful apis', 'rest principles': 'restful apis', 'graphql apis': 'graphql', 'grpc apis': 'grpc', 'soap apis': 'soap',
   'llm fundamentals': 'how llms work', 'multi agent': 'multi agents', 'ci cd': 'ci cd',
   'tools functions': 'function calling', 'tools function calling': 'function calling',
-  'deployment models ci cd': 'ci cd', 'ci cd integration': 'ci cd', 'overview of kubernetes': 'kubernetes', 'supervised learning': 'supervised learning',
+  'deployment models ci cd': 'ci cd', 'ci cd integration': 'ci cd', 'overview of kubernetes': 'kubernetes',
+  'learn a programming language': 'programming language', 'google cloud': 'gcp', 'load balancer': 'load balancing', 'dns': 'dns and how it works', 'tcp ip': 'understand tcp ip',
+  'container orchestration': 'containers orchestration', 'ci cd tools': 'ci cd', 'infrastructure as code': 'infrastructure as code iac', 'supervised learning': 'supervised learning',
   'what is supervised learning': 'supervised learning', 'what is unsupervised learning': 'unsupervised learning',
   'what is reinforcement learning': 'reinforcement learning', 'agents usecases': 'agent use cases',
   'what are apis': 'what are apis', 'token based auth': 'token authentication', 'token authentication': 'token authentication',
@@ -78,6 +80,36 @@ const DRAWN_GROUPS: Record<string, { topic: string; caption?: string; members: s
     { topic: 'Advanced Topics', members: ['Creating Custom Controllers', 'Custom Schedulers and Extenders', 'Custom Resource Definitions (CRDs)', 'Kubernetes Extensions and APIs'] },
     { topic: 'Advanced Topics', caption: 'Cluster Operations', members: ['Should you manage your own Cluster?', 'Installing the Control Plane', 'Adding and Managing Worker Nodes', 'Multi-Cluster Management'] },
   ],
+  devops: [
+    { topic: 'Operating System', caption: 'Linux', members: ['Ubuntu / Debian', 'SUSE Linux', 'RHEL / Derivatives'] },
+    { topic: 'Operating System', caption: 'Unix', members: ['FreeBSD', 'OpenBSD', 'NetBSD'] },
+    { topic: 'What is and how to setup X ?', caption: 'Web Server', members: ['Nginx', 'Caddy', 'Tomcat', 'Apache', 'IIS'] },
+    { topic: 'Networking & Protocols', caption: 'Email Protocols', members: ['White / Grey Listing', 'SMTP', 'DMARC', 'IMAP', 'SPF', 'POP3S', 'Domain Keys'] },
+    { topic: 'Serverless', members: ['AWS Lambda', 'Cloudflare', 'Azure Functions', 'Vercel', 'Netlify', 'GCP Functions'] },
+  ],
+}
+
+/** Stretches of road that run against reading order. These topics swap places among themselves. */
+const PATH_ORDER: Record<string, string[]> = {
+  devops: [
+    'Secret Management', 'Infrastructure Monitoring', 'Logs Management',
+    'Container Orchestration', 'Observability', 'Artifact Management', 'GitOps',
+  ],
+}
+
+/** Ideas a drawing only mentions in passing, so its topics would otherwise be a single name each. */
+const ALSO_COVERS: Record<string, Record<string, string[]>> = {
+  'devops-beginner': {
+    'Operating System': ['Linux Basics', 'Linux File System', 'File Permissions', 'Package Managers', 'Managing Services', 'Bash', 'Pipes and Redirection', 'Text Manipulation', 'Process Monitoring', 'Networking Tools', 'Vim / Nano / Emacs'],
+    'Networking & Protocols': ['TCP/IP', 'IP Addresses and Subnets', 'Ports', 'Routing and Gateways', 'DNS', 'SSH'],
+    Docker: ['Containers', 'Writing a Dockerfile', 'Docker Networking', 'Docker Volumes', 'Container Security'],
+    GitHub: ['Pull Requests', 'GitOps'],
+    AWS: ['IAM', 'VPC', 'EC2', 'S3', 'RDS', 'Route53', 'CloudWatch', 'ECS'],
+    Terraform: ['Infrastructure as Code'],
+    Ansible: ['Configuration Management', 'Ansible Inventory', 'Playbooks and Roles'],
+    'GitHub Actions': ['CI/CD'],
+    Nginx: ['Reverse Proxy', 'Load Balancing', 'Caching', 'SSL / TLS', 'Rate Limiting'],
+  },
 }
 
 interface Box { id: string; label: string; x: number; y: number; w: number; h: number; type: string }
@@ -117,6 +149,8 @@ const ACRONYM_FIXES: [RegExp, string][] = [
   [/^TL$/, 'Transfer Learning'],
   [/^CLT$/, 'Central Limit Theorem'],
   [/ APi$/, ' API'],
+  [/^What is and how to setup X \?$/, 'Proxies and Firewalls'],
+  [/^Web Server$/, 'Web Servers'],
 ]
 const tidy = (s: string) => ACRONYM_FIXES.reduce((acc, [re, to]) => acc.replace(re, to), s).replace(/\s+/g, ' ').trim()
 
@@ -154,10 +188,16 @@ function readingOrder(topics: Box[]): Box[] {
   })
 }
 
+/** Puts the named topics in the given order, using only the places they already hold. */
+function inPathOrder(topics: Box[], order: string[]): Box[] {
+  const moving = order.map((label) => topics.find((t) => t.label === label)).filter((t) => t !== undefined)
+  return topics.map((t) => (order.includes(t.label) ? (moving.shift() ?? t) : t))
+}
+
 export function buildCurriculum(raw: RawRoadmap): Curriculum {
   const boxes = raw.nodes.map(toBox)
   const byId = new Map(boxes.map((b) => [b.id, b]))
-  const topics = readingOrder(boxes.filter((b) => b.type === 'topic' && b.label))
+  const topics = inPathOrder(readingOrder(boxes.filter((b) => b.type === 'topic' && b.label)), PATH_ORDER[raw.slug] ?? [])
   const members = boxes.filter((b) => b.type === 'subtopic' && b.label)
     .concat(boxes.filter((b) => b.type === 'todo' && b.label).flatMap(splitTodo))
   const labels = boxes.filter((b) => b.type === 'label' && b.label)
@@ -179,7 +219,19 @@ export function buildCurriculum(raw: RawRoadmap): Curriculum {
     if (!topic || !group.length) continue
     group.forEach((b) => link(topic.id, b.id))
     const caption = g.caption && find(g.caption)
-    if (caption) caption.y = Math.min(...group.map((b) => b.y)) - caption.h
+    const top = Math.min(...group.map((b) => b.y))
+    if (caption && caption.y > top) caption.y = top - 1 // Just above the group, but still inside any box drawn around it.
+  }
+  for (const [label, names] of Object.entries(ALSO_COVERS[raw.slug] ?? {})) {
+    const topic = topics.find((t) => t.label === label)
+    if (!topic) continue
+    names.forEach((name, i) => {
+      const extra: Box = { id: `${topic.id}+${i}`, type: 'subtopic', label: name, x: topic.x + topic.w + 20, y: topic.y + i * 53, w: 200, h: 49 }
+      boxes.push(extra)
+      members.push(extra)
+      byId.set(extra.id, extra)
+      link(topic.id, extra.id)
+    })
   }
 
   // 1. Edges: spread outward from every topic at once, never through another topic.

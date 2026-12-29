@@ -31,7 +31,7 @@ Open http://localhost:5173. For the faster built version: `npm run build`, then 
 
 ## How it works
 
-- **Roadmaps**: AI Engineer, Machine Learning, Backend, AI and Data Scientist, Data Engineer, Full Stack, Forward Deployed Engineer, API Design, AI Agents, Kubernetes. Each is downloaded the first time you open it.
+- **Roadmaps**: AI Engineer, Machine Learning, Backend, AI and Data Scientist, Data Engineer, Full Stack, Forward Deployed Engineer, API Design, AI Agents, Kubernetes, DevOps Beginner, DevOps. Each is downloaded the first time you open it.
 - **Lessons** are written the first time you open a topic, then saved. An idea shared by several roadmaps (JWT, embeddings, Git...) is taught once, and your progress on it counts everywhere. "Go deeper" writes an in-depth version.
 - **Visuals** show ideas in motion: follow an HTTPS request and its handshake message by message, step through an agent's loop, train a tiny model, overload a load balancer. Fifty are hand-made and cost nothing to open; find them in the lessons or under **See how things work**. For any other idea choose **Draw this for me** and the tutor makes one, which is then saved.
 - **Tests** mix nine question types and add questions only where you were shaky. JavaScript and Python answers run in your browser. Results are advice: you can always move on. Press 1 to 4 to answer, Enter to continue.

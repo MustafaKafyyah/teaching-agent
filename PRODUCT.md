@@ -16,7 +16,7 @@ One learner on their own computer, working through several overlapping developer
 Turns a roadmap.sh roadmap into lessons, a tutor, and tests. Success is the learner knowing whether they're ready for the next topic, and what to fix if they aren't.
 
 ## Capabilities and Constraints
-- Ten roadmaps: AI Engineer, Machine Learning, Backend, AI and Data Scientist, Data Engineer, Full Stack, Forward Deployed Engineer, API Design, AI Agents, Kubernetes.
+- Twelve roadmaps: AI Engineer, Machine Learning, Backend, AI and Data Scientist, Data Engineer, Full Stack, Forward Deployed Engineer, API Design, AI Agents, Kubernetes, DevOps Beginner, DevOps.
 - Material is surface level by default; depth only when asked for.
 - Ideas shared by several roadmaps reuse the same lesson and the same progress.
 - Tests adapt, and advise rather than block.

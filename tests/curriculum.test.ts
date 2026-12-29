@@ -49,6 +49,25 @@ describe('buildCurriculum', () => {
       'Cluster Operations: Installing the Control Plane, Adding and Managing Worker Nodes, Multi-Cluster Management',
     ])
   })
+
+  it('follows the DevOps road where it runs backwards, and keeps its groups together', () => {
+    const c = buildCurriculum({ slug: 'devops', title: 'D', edges: [], nodes: [
+      node('o', 'topic', 'Operating System', 1353, 355), node('l', 'label', 'Linux', 1403, 457, 36, 58), node('u', 'subtopic', 'Ubuntu / Debian', 1335, 504),
+      node('p', 'topic', 'Provisioning', 2022, 1749), node('s', 'topic', 'Serverless', 1992, 1280), node('v', 'subtopic', 'Vercel', 2010, 1700),
+      node('g', 'topic', 'Logs Management', 1186, 2009), node('i', 'topic', 'Infrastructure Monitoring', 1437, 2195), node('k', 'topic', 'Secret Management', 1724, 2195),
+    ] })
+    expect(outline(c)).toEqual([
+      'Operating System: Operating System, Ubuntu / Debian', 'Serverless: Serverless, Vercel', 'Provisioning: Provisioning',
+      'Secret Management: Secret Management', 'Infrastructure Monitoring: Infrastructure Monitoring', 'Logs Management: Logs Management',
+    ])
+    expect(c.stops[0].concepts[1].context).toBe('Operating System: Linux')
+  })
+
+  it('fills in what the beginner DevOps drawing only mentions, sharing ideas with other roadmaps', () => {
+    const c = buildCurriculum({ slug: 'devops-beginner', title: 'D', edges: [], nodes: [node('t', 'topic', 'Terraform', 0, 0), node('n', 'topic', 'Nginx', 0, 400)] })
+    expect(outline(c)).toEqual(['Terraform: Terraform, Infrastructure as Code', 'Nginx: Nginx, Reverse Proxy, Load Balancing, Caching, SSL / TLS, Rate Limiting'])
+    expect(c.stops[1].concepts[2].key).toBe(conceptKey('Load Balancer', 'devops', 'Containers'))
+  })
 })
 
 describe('conceptKey', () => {
