@@ -68,6 +68,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .chip .key { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-right: 8px; border-radius: 7px; background: var(--sky); font: 600 .9rem var(--display); color: var(--ink-soft); }
 .chip:hover:not(:disabled) { background: var(--blue-tint); transform: translateY(-2px); }
 .chip[aria-pressed='true'] { background: var(--blue-tint); border-color: var(--blue); }
+.tag.depth { display: flex; margin: 0 0 14px; }
 .tag { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; font-size: .9rem; font-weight: 750; color: var(--go-deep); }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px clamp(16px, 4vw, 40px); }
@@ -238,7 +239,7 @@ textarea::placeholder { color: #587187; } textarea:focus, .blank input:focus { o
   .hero { flex-direction: column-reverse; align-items: flex-start; gap: 12px; padding-bottom: 36px; } .hero-art { margin: 0; } .hero-art svg { width: 120px; height: 120px; }
   .due { flex-wrap: wrap; } .due > span:nth-child(2) { flex: 1; } .due-go { margin-left: 42px; } .project-grid { grid-template-columns: minmax(0, 1fr); }
   .verdict-bar { flex-wrap: wrap; } .verdict-bar .roadie { width: 52px; height: 52px; align-self: flex-start; } .verdict-bar.good .btn, .verdict-bar.partial .btn, .verdict-bar.bad .btn { width: 100%; }
-  .focus-foot .btn { padding-inline: 14px; white-space: nowrap; } .focus-foot .btn-quiet { padding-inline: 4px; } .focus-foot .btn-quiet svg { display: none; } .match { gap: 10px; } .tile { padding-inline: 11px; font-size: .97rem; } .pair { padding-left: 40px; } .pair-no { left: 8px; } .feedback { flex-direction: column; } .stop-label strong { font-size: 1rem; }
+  .roomy { display: none; } .focus-foot .btn { padding-inline: 14px; white-space: nowrap; } .focus-foot .btn-quiet { padding-inline: 4px; white-space: normal; } .focus-foot .btn-quiet svg { display: none; } .match { gap: 10px; } .tile { padding-inline: 11px; font-size: .97rem; } .pair { padding-left: 40px; } .pair-no { left: 8px; } .feedback { flex-direction: column; } .stop-label strong { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 

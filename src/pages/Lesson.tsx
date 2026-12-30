@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, Layers, PencilRuler, Play, RotateCw, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Layers, PencilRuler, Play, RotateCw, Sparkles, Undo2, X } from 'lucide-react'
 import { Link, useLocation } from 'wouter'
 import type { ConceptLesson, Lesson, LessonConcept } from '../../shared/types.ts'
 import { QuickCheck } from '../components/QuickCheck.tsx'
@@ -23,7 +23,9 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
   const [, go] = useLocation()
   const cache = useQueryClient()
   // `card` counts through a concept's steps: its cards, its picture if it has one, then its quick check.
-  const [at, setAt] = useState({ concept: 0, card: 0, deep: false })
+  // `left` is the card we were on in the other version, simple or in depth, so switching never loses the place.
+  const [at, setAt] = useState({ concept: 0, card: 0, deep: false, left: 0 })
+  const switchDepth = () => setAt({ ...at, card: at.left, deep: !at.deep, left: at.card })
 
   // Each idea is written separately, so the first is readable while the rest are on the way.
   const parts = useQueries({
@@ -65,16 +67,16 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
   const testPath = `/r/${slug}/t/${encodeURIComponent(stop.id)}`
   const next = () => {
     if (!lastStep) setAt({ ...at, card: at.card + 1 })
-    else if (at.deep) setAt({ concept: at.concept, card: Math.max(0, stepsOf(meta, parts[at.concept].data).filter((s) => s !== 'check').length - 1), deep: false })
+    else if (at.deep) setAt({ ...at, card: at.left, deep: false, left: 0 }) // Finished, so going deeper again starts over.
     else if (lastConcept) go(testPath)
-    else setAt({ concept: at.concept + 1, card: 0, deep: false })
+    else setAt({ concept: at.concept + 1, card: 0, deep: false, left: 0 })
   }
   const back = () => {
     if (at.card > 0) setAt({ ...at, card: at.card - 1 })
-    else if (at.deep) setAt({ ...at, deep: false })
+    else if (at.deep) switchDepth()
     else if (at.concept > 0) {
       const before = stepsOf(lesson.concepts[at.concept - 1], parts[at.concept - 1].data)
-      setAt({ concept: at.concept - 1, card: Math.max(0, before.length - 1), deep: false })
+      setAt({ concept: at.concept - 1, card: Math.max(0, before.length - 1), deep: false, left: 0 })
     }
   }
   useEffect(() => {
@@ -100,7 +102,7 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
       </header>
       <nav className="concepts" aria-label="Ideas in this lesson">
         {lesson.concepts.map((c, i) => (
-          <button key={c.key} type="button" aria-current={i === at.concept ? 'step' : undefined} className={i < at.concept ? 'past' : ''} onClick={() => setAt({ concept: i, card: 0, deep: false })}>
+          <button key={c.key} type="button" aria-current={i === at.concept ? 'step' : undefined} className={i < at.concept ? 'past' : ''} onClick={() => setAt({ concept: i, card: 0, deep: false, left: 0 })}>
             {i < at.concept && <Check size={16} />}{c.title}
           </button>
         ))}
@@ -110,6 +112,7 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
           <Working title={at.deep ? `Digging into ${meta.title}` : `Writing up ${meta.title}`} lines={at.deep ? ['Working out what happens underneath.', 'Finding the trade-offs and common mistakes.', 'Putting it in order.'] : ['Finding a good example.', 'Cutting it down to what matters.']} />
         ) : (
           <div className="card" key={`${at.concept}/${at.card}/${at.deep}`} ref={focus} tabIndex={-1}>
+            {at.deep && step !== 0 && <span className="tag depth"><Layers size={15} />In depth</span>}
             {step === 'check' ? <QuickCheck check={data.check!} /> : step === 'picture' ? (
               picture.error ? <Problem error={picture.error} retry={() => void picture.refetch()} />
                 : !picture.data || redraw.isPending ? <Working title={`Drawing ${meta.title}`} lines={['Choosing how to show it.', 'Placing the pieces.', 'Working out what moves when.']} />
@@ -147,8 +150,9 @@ function LessonView({ slug, lesson }: { slug: string; lesson: Lesson }) {
       </main>
       <footer className="focus-foot">
         <Button tone="plain" onClick={back} disabled={at.concept === 0 && at.card === 0 && !at.deep}><ArrowLeft size={20} />Back</Button>
-        {data && !at.deep && <Button tone="quiet" onClick={() => setAt({ ...at, card: 0, deep: true })}><Layers size={18} />Go deeper</Button>}
-        <Button onClick={next} disabled={!data}>{lastStep && at.deep ? 'Back to the lesson' : lastStep && lastConcept ? 'Take the test' : lastStep ? 'Next idea' : 'Next'}<ArrowRight size={20} /></Button>
+        {at.deep ? <Button tone="quiet" onClick={switchDepth}><Undo2 size={18} /><span>Back to <span className="roomy">the </span>simple<span className="roomy"> cards</span></span></Button>
+          : data && <Button tone="quiet" onClick={switchDepth}><Layers size={18} />Go deeper</Button>}
+        <Button onClick={next} disabled={!data}>{lastStep && at.deep ? 'Done' : lastStep && lastConcept ? 'Take the test' : lastStep ? 'Next idea' : 'Next'}<ArrowRight size={20} /></Button>
       </footer>
     </div>
   )
