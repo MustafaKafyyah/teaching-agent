@@ -52,7 +52,7 @@ const ALIASES: Record<string, string> = {
   'llm fundamentals': 'how llms work', 'multi agent': 'multi agents', 'ci cd': 'ci cd',
   'tools functions': 'function calling', 'tools function calling': 'function calling',
   'deployment models ci cd': 'ci cd', 'ci cd integration': 'ci cd', 'overview of kubernetes': 'kubernetes',
-  'learn a programming language': 'programming language', 'google cloud': 'gcp', 'load balancer': 'load balancing', 'dns': 'dns and how it works', 'tcp ip': 'understand tcp ip',
+  'learn a programming language': 'programming language', 'pick a language': 'pick a backend language', 'google cloud': 'gcp', 'load balancer': 'load balancing', 'dns': 'dns and how it works', 'tcp ip': 'understand tcp ip',
   'container orchestration': 'containers orchestration', 'ci cd tools': 'ci cd', 'infrastructure as code': 'infrastructure as code iac', 'supervised learning': 'supervised learning',
   'what is supervised learning': 'supervised learning', 'what is unsupervised learning': 'unsupervised learning',
   'what is reinforcement learning': 'reinforcement learning', 'agents usecases': 'agent use cases',
@@ -97,8 +97,13 @@ const PATH_ORDER: Record<string, string[]> = {
   ],
 }
 
-/** Ideas a drawing only mentions in passing, so its topics would otherwise be a single name each. */
+/** Ideas a drawing only mentions in passing or in its side notes, so its topics would otherwise be a single name each. */
 const ALSO_COVERS: Record<string, Record<string, string[]>> = {
+  'backend-beginner': {
+    'Relational Databases': ['SQL', 'Normalization', 'Migrations', 'Database Indexes'],
+    Caching: ['HTTP Caching'],
+    'More about Databases': ['Profiling Performance'],
+  },
   'devops-beginner': {
     'Operating System': ['Linux Basics', 'Linux File System', 'File Permissions', 'Package Managers', 'Managing Services', 'Bash', 'Pipes and Redirection', 'Text Manipulation', 'Process Monitoring', 'Networking Tools', 'Vim / Nano / Emacs'],
     'Networking & Protocols': ['TCP/IP', 'IP Addresses and Subnets', 'Ports', 'Routing and Gateways', 'DNS', 'SSH'],
@@ -151,6 +156,8 @@ const ACRONYM_FIXES: [RegExp, string][] = [
   [/ APi$/, ' API'],
   [/^What is and how to setup X \?$/, 'Proxies and Firewalls'],
   [/^Web Server$/, 'Web Servers'],
+  [/^Github$/, 'GitHub'],
+  [/^Repo hosting services$/, 'Repo Hosting Services'],
 ]
 const tidy = (s: string) => ACRONYM_FIXES.reduce((acc, [re, to]) => acc.replace(re, to), s).replace(/\s+/g, ' ').trim()
 
@@ -195,6 +202,8 @@ function inPathOrder(topics: Box[], order: string[]): Box[] {
 }
 
 export function buildCurriculum(raw: RawRoadmap): Curriculum {
+  // Both versions of a roadmap mean the same thing by "Testing", so they share even the vague names.
+  const pathway = raw.slug.replace(/-beginner$/, '')
   const boxes = raw.nodes.map(toBox)
   const byId = new Map(boxes.map((b) => [b.id, b]))
   const topics = inPathOrder(readingOrder(boxes.filter((b) => b.type === 'topic' && b.label)), PATH_ORDER[raw.slug] ?? [])
@@ -226,7 +235,8 @@ export function buildCurriculum(raw: RawRoadmap): Curriculum {
     const topic = topics.find((t) => t.label === label)
     if (!topic) continue
     names.forEach((name, i) => {
-      const extra: Box = { id: `${topic.id}+${i}`, type: 'subtopic', label: name, x: topic.x + topic.w + 20, y: topic.y + i * 53, w: 200, h: 49 }
+      // Far off the drawing, so nothing really drawn there gets grouped with it.
+      const extra: Box = { id: `${topic.id}+${i}`, type: 'subtopic', label: name, x: topic.x + 100_000, y: topic.y + i * 53, w: 200, h: 49 }
       boxes.push(extra)
       members.push(extra)
       byId.set(extra.id, extra)
@@ -319,14 +329,14 @@ export function buildCurriculum(raw: RawRoadmap): Curriculum {
   }
 
   // 3. Stops: the topic itself first, then each headed group. Small groups merge, large ones split.
-  const topicKeys = new Set(topics.map((t) => conceptKey(tidy(t.label), raw.slug, tidy(t.label))))
+  const topicKeys = new Set(topics.map((t) => conceptKey(tidy(t.label), pathway, tidy(t.label))))
   const seen = new Set<string>()
   const stops: Stop[] = []
   for (const topic of topics) {
     const title = tidy(topic.label)
     const groups: { title: string; concepts: Concept[] }[] = [{ title, concepts: [] }]
     const add = (label: string, to: Concept[], parent: string) => {
-      const key = conceptKey(label, raw.slug, parent)
+      const key = conceptKey(label, pathway, parent)
       // A glossary entry that has its own topic later is taught there instead.
       if (seen.has(key) || (label !== title && topicKeys.has(key))) return
       seen.add(key)

@@ -20,6 +20,18 @@ export function RoadmapPage({ slug }: { slug: string }) {
   return data.placementDone ? <RoadMap map={data} /> : <Placement map={data} />
 }
 
+/** Only on roadmaps that come in two versions. Each keeps its own place on the road. */
+function Versions({ map }: { map: RoadmapView }) {
+  if (!map.versions) return null
+  return (
+    <nav className="versions" aria-label="Version of this roadmap">
+      {([['Beginner friendly', map.versions.friendly], ['Detailed', map.versions.detailed]] as const).map(([name, slug]) => (
+        <Link key={slug} href={`/r/${slug}`} aria-current={slug === map.slug ? 'page' : undefined}>{name}</Link>
+      ))}
+    </nav>
+  )
+}
+
 function Placement({ map }: { map: RoadmapView }) {
   const [self, setSelf] = useState<Level | null>(null)
   const [, go] = useLocation()
@@ -33,6 +45,7 @@ function Placement({ map }: { map: RoadmapView }) {
   return (
     <main className="page narrow">
       <div className="lead"><Roadie size={110} /><div><h1>{map.title}</h1><p>{map.stops.length} stops. First, where are you starting from?</p></div></div>
+      <Versions map={map} />
       <div className="options" role="radiogroup" aria-label="Your experience">
         {LEVELS.map((l) => (
           <button key={l.id} type="button" role="radio" aria-checked={self === l.id} className={`option ${self === l.id ? 'on' : ''}`} onClick={() => setSelf(l.id)}>
@@ -103,6 +116,7 @@ function RoadMap({ map }: { map: RoadmapView }) {
         <div>
           <h1>{map.title}</h1>
           <div className="map-progress"><Meter value={done / map.stops.length} label="Stops finished" /><span>{done} of {map.stops.length} stops</span></div>
+          <Versions map={map} />
         </div>
         <div className="map-tools">
           <label>Teach me as <select value={map.level ?? 'beginner'} disabled={level.isPending} onChange={(e) => level.mutate(e.target.value as Level)}>{LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name.toLowerCase()}</option>)}</select></label>
@@ -203,7 +217,7 @@ function ResetRoadmap({ map, onClose }: { map: RoadmapView; onClose: () => void 
   const reset = useReset(map.slug, () => api.resetRoadmap(map.slug), () => { ref.current?.close(); window.scrollTo({ top: 0 }) })
   return (
     <Sheet dialog={ref} title={`Reset all of ${map.title}?`} onClose={onClose}>
-      <p>This erases your progress, test results and mini project work on this roadmap. You'll choose your level again. It can't be undone.</p>
+      <p>This erases your progress, test results and mini project work on this roadmap. You'll choose your level again. It can't be undone.{map.versions && ` Your stops on the ${map.slug === map.versions.friendly ? 'detailed' : 'beginner friendly'} version stay as they are.`}</p>
       <p className="kept">Lessons already written stay saved, and so do ideas you've been tested on in other roadmaps.</p>
       {reset.error && <Notice>{reset.error.message}</Notice>}
       <Button tone="plain" className="btn-big" disabled={reset.isPending} onClick={() => ref.current?.close()}>Keep my progress</Button>

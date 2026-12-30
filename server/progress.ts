@@ -1,7 +1,7 @@
 /** What the learner knows, and when to bring it back. */
 import type { Concept, ConceptResult, Curriculum, Home, Level, ProjectSlot, RoadmapView, StopStatus } from '../shared/types.ts'
 import { all, get, run } from './db.ts'
-import { ROADMAPS, savedCurriculum } from './roadmaps.ts'
+import { ROADMAPS, savedCurriculum, versionsOf } from './roadmaps.ts'
 
 export const KNOWN = 0.7
 const DAY = 86_400_000
@@ -97,7 +97,7 @@ export function roadmapView(user: string, c: Curriculum): RoadmapView {
     }
   })
   return {
-    slug: c.slug, title: c.title, description: c.description, url: c.url,
+    slug: c.slug, title: c.title, description: c.description, url: c.url, versions: versionsOf(c.slug),
     level: e?.level ?? null, placementDone: !!e?.placement_done, stops,
     projects: projectSlots(user, c),
     nextStopId: stops.find((s) => !finished(s.status))?.id ?? null,
@@ -106,13 +106,13 @@ export function roadmapView(user: string, c: Curriculum): RoadmapView {
 
 export function homeView(user: string): Home {
   const known = conceptStates(user)
-  const roadmaps = ROADMAPS.map(({ slug, title }) => {
+  const roadmaps = ROADMAPS.map(({ slug, title, friendlyOf }) => {
     const c = savedCurriculum(slug)
     const status = statuses(user, slug)
     const next = c?.stops.find((s) => !finished(status.get(s.id)))
     const keys = c?.stops.flatMap((s) => s.concepts.map((k) => k.key)) ?? []
     return {
-      slug, title, loaded: !!c, started: status.size > 0 || !!enrollment(user, slug)?.placement_done,
+      slug, title, friendlyOf: friendlyOf ?? null, loaded: !!c, started: status.size > 0 || !!enrollment(user, slug)?.placement_done,
       total: c?.stops.length ?? 0, done: c?.stops.filter((s) => finished(status.get(s.id))).length ?? 0,
       concepts: keys.length, known: keys.filter((k) => (known.get(k)?.mastery ?? 0) >= KNOWN).length,
       lastOpened: enrollment(user, slug)?.last_opened ?? null,

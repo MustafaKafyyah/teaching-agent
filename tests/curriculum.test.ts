@@ -63,10 +63,28 @@ describe('buildCurriculum', () => {
     expect(c.stops[0].concepts[1].context).toBe('Operating System: Linux')
   })
 
+  it('does not let filled-in ideas pull drawn ones into the wrong stop', () => {
+    const c = buildCurriculum({ slug: 'backend-beginner', title: 'B', edges: [], nodes: [
+      node('a', 'topic', 'Learn about APIs', -310, 636), node('u', 'subtopic', 'Authentication', 9, 690), node('j', 'subtopic', 'JWT', 20, 750, 49, 180), node('c', 'topic', 'Caching', -310, 726, 49, 120),
+    ] })
+    expect(outline(c)).toEqual(['Learn about APIs: Learn about APIs, Authentication, JWT', 'Caching: Caching, HTTP Caching'])
+  })
+
   it('fills in what the beginner DevOps drawing only mentions, sharing ideas with other roadmaps', () => {
     const c = buildCurriculum({ slug: 'devops-beginner', title: 'D', edges: [], nodes: [node('t', 'topic', 'Terraform', 0, 0), node('n', 'topic', 'Nginx', 0, 400)] })
     expect(outline(c)).toEqual(['Terraform: Terraform, Infrastructure as Code', 'Nginx: Nginx, Reverse Proxy, Load Balancing, Caching, SSL / TLS, Rate Limiting'])
     expect(c.stops[1].concepts[2].key).toBe(conceptKey('Load Balancer', 'devops', 'Containers'))
+  })
+})
+
+describe('two versions of one roadmap', () => {
+  it('share ideas, even ones with vague names, and add what the friendly drawing only notes', () => {
+    const version = (slug: string) => buildCurriculum({ slug, title: 'B', edges: [], nodes: [
+      node('l', 'topic', slug === 'backend' ? 'Pick a Backend Language' : 'Pick a Language', 0, 0), node('c', 'topic', 'Caching', 0, 400), node('t', 'topic', 'Testing', 0, 800),
+    ] })
+    const keys = (c: ReturnType<typeof version>) => c.stops.map((s) => s.concepts[0].key)
+    expect(keys(version('backend-beginner'))).toEqual(keys(version('backend')))
+    expect(outline(version('backend-beginner'))[1]).toBe('Caching: Caching, HTTP Caching')
   })
 })
 

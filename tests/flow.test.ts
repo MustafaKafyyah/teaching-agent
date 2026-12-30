@@ -1,6 +1,6 @@
 /** The whole learning loop through the real API, with Claude and roadmap.sh replaced. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Answer, Assessment, Lesson, Question, RoadmapView } from '../shared/types.ts'
+import type { Answer, Assessment, Home, Lesson, Question, RoadmapView } from '../shared/types.ts'
 import type { LessonVisual } from '../shared/visual.ts'
 
 const asked: string[] = []
@@ -37,6 +37,7 @@ const topic = (id: string, label: string, y: number) => ({ id, type: 'topic', po
 const raw = (slug: string, labels: string[]) => ({ slug, title: slug, edges: [], nodes: labels.map((l, i) => topic(`t${i}`, l, i * 200)) })
 const drawings: Record<string, unknown> = {
   backend: raw('backend', ['Git', 'Caching', 'Kafka', 'Docker', 'Redis']),
+  'backend-beginner': raw('backend-beginner', ['Git', 'Testing']),
   'full-stack': raw('full-stack', ['HTML', 'Git']),
   'api-design': raw('api-design', ['CORS', 'House Style']),
 }
@@ -256,6 +257,19 @@ describe('starting over', () => {
     expect(count('assessments')).toBe(0)
   })
 
+  it('keeps a separate place on each version of a roadmap, sharing what was learned', async () => {
+    const versions = { friendly: 'backend-beginner', detailed: 'backend' }
+    await answerAll(await start('backend-beginner'), () => true)
+    expect(await call<RoadmapView>('/roadmaps/backend-beginner')).toMatchObject({ versions, stops: [{ status: 'done' }, { status: 'new' }] })
+    const detailed = await call<RoadmapView>('/roadmaps/backend')
+    expect(detailed.versions).toEqual(versions)
+    expect(detailed.stops[0]).toMatchObject({ status: 'new', known: 1 })
+    expect((await call<RoadmapView>('/roadmaps/full-stack')).versions).toBeNull()
+    await call('/roadmaps/backend/reset', {})
+    expect((await call<RoadmapView>('/roadmaps/backend-beginner')).stops[0].status).toBe('done')
+    const pairs = (await call<Home>('/home')).roadmaps.filter((r) => r.friendlyOf).map((r) => [r.slug, r.friendlyOf])
+    expect(pairs).toEqual([['backend-beginner', 'backend'], ['devops-beginner', 'devops']])
+  })
   it('refuses stops and roadmaps that do not exist', async () => {
     await expect(call('/roadmaps/backend/stops/nope/reset', {})).rejects.toThrow('404')
     await expect(call('/roadmaps/nope/reset', {})).rejects.toThrow('404')

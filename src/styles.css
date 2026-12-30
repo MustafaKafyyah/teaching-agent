@@ -128,7 +128,17 @@ pre code, .md pre code { background: none; padding: 0; color: inherit; font-size
 .sign-title { font: 600 1.4rem/1.15 var(--display); } .sign-arrow { grid-column: 2; grid-row: 1; }
 .sign .meter { grid-column: 1 / -1; background: rgb(0 0 0 / .28); height: 10px; } .sign-note { grid-column: 1 / -1; font-size: .95rem; font-weight: 650; }
 
+.signs li { display: grid; }
+.two-way { grid-template-columns: 1fr; gap: 8px; } .two-way:hover { transform: none; }
+.two-way a { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 -6px; padding: 6px 12px; border-radius: 10px; background: var(--go-deep); color: #fff; text-decoration: none; transition: transform .18s var(--bounce), background .15s; }
+.two-way a:hover { background: #fff; color: var(--go-deep); transform: translateX(3px); } .two-way a:focus-visible { outline-color: #fff; }
+.two-way strong { font: 600 1.05rem/1.2 var(--display); } .two-way a span { margin-left: auto; font-size: .92rem; font-weight: 650; } .two-way svg { flex: none; }
+
 /* ---- map */
+.versions { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 16px; background: var(--paper); border: 2px solid var(--line); }
+.map-head .versions { margin-top: 14px; }
+.versions a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border-radius: 11px; color: var(--ink-soft); font: 600 1rem/1.2 var(--display); text-decoration: none; }
+.versions a:hover { background: var(--sky); color: var(--ink); } .versions a[aria-current] { background: var(--go); color: #fff; }
 .map-head { position: relative; z-index: 0; display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end; max-width: 860px; margin: 0 auto; padding: 8px 20px 24px; }
 .map-progress { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-width: 270px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .map-tools { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; font-weight: 650; } .map-tools a { display: inline-flex; gap: 5px; align-items: center; }

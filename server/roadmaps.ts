@@ -3,11 +3,15 @@ import { buildCurriculum, type RawRoadmap } from './curriculum.ts'
 import { get, run } from './db.ts'
 import { HttpError } from './errors.ts'
 
-/** Only names for the home page; everything else comes from roadmap.sh when first opened. */
-export const ROADMAPS: { slug: string; title: string }[] = [
+/**
+ * Only names for the home page; everything else comes from roadmap.sh when first opened.
+ * `friendlyOf` marks a shorter, beginner friendly version of another roadmap. roadmap.sh only has these two.
+ */
+export const ROADMAPS: { slug: string; title: string; friendlyOf?: string }[] = [
   { slug: 'ai-engineer', title: 'AI Engineer' },
   { slug: 'machine-learning', title: 'Machine Learning' },
   { slug: 'backend', title: 'Backend' },
+  { slug: 'backend-beginner', title: 'Backend Beginner', friendlyOf: 'backend' },
   { slug: 'ai-data-scientist', title: 'AI and Data Scientist' },
   { slug: 'data-engineer', title: 'Data Engineer' },
   { slug: 'full-stack', title: 'Full Stack' },
@@ -15,9 +19,15 @@ export const ROADMAPS: { slug: string; title: string }[] = [
   { slug: 'api-design', title: 'API Design' },
   { slug: 'ai-agents', title: 'AI Agents' },
   { slug: 'kubernetes', title: 'Kubernetes' },
-  { slug: 'devops-beginner', title: 'DevOps Beginner' },
   { slug: 'devops', title: 'DevOps' },
+  { slug: 'devops-beginner', title: 'DevOps Beginner', friendlyOf: 'devops' },
 ]
+
+/** Both versions of a roadmap, if it has two. */
+export function versionsOf(slug: string): { friendly: string; detailed: string } | null {
+  const pair = ROADMAPS.find((r) => r.friendlyOf && (r.slug === slug || r.friendlyOf === slug))
+  return pair ? { friendly: pair.slug, detailed: pair.friendlyOf! } : null
+}
 
 const cache = new Map<string, Curriculum>()
 

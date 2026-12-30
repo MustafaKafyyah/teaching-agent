@@ -177,6 +177,8 @@ export interface RoadmapView {
   title: string
   description: string
   url: string
+  /** Slugs of the beginner friendly and detailed versions, when roadmap.sh has both. */
+  versions: { friendly: string; detailed: string } | null
   level: Level | null
   placementDone: boolean
   stops: StopView[]
@@ -187,6 +189,8 @@ export interface RoadmapView {
 export interface RoadmapSummary {
   slug: string
   title: string
+  /** The detailed roadmap this is the beginner friendly version of. */
+  friendlyOf: string | null
   loaded: boolean
   started: boolean
   total: number
